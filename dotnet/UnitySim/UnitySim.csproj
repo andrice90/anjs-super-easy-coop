@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the Unity side of the kit without Unity: the real scripts on a small imitation of the engine (MiniUnity.cs), with
+       invented keyboards and pads. It tests the kit's own logic, not Unity's behaviour. dotnet run -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9.0</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0067;CS0414;CS0660;CS0661</NoWarn>
+    <Package>../../unity/com.anj.easycoop</Package>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../EasyCoop.Core/EasyCoop.Core.csproj" />
+    <Compile Include="$(Package)/Runtime/Unity/**/*.cs;$(Package)/Samples~/**/*.cs;../Tests/FakeNet.cs" />
+  </ItemGroup>
+</Project>

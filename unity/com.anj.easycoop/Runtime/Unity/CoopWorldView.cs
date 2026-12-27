@@ -72,14 +72,27 @@ namespace EasyCoop
             return false;
         }
 
-        /// <summary>The same for the same object in the same build on every PC: its place among its siblings, all the way up.</summary>
+        /// <summary>The same for the same object on every PC: its name and which one of that name it is, all the way up.</summary>
         static string PathOf(Transform t)
         {
             var b = new StringBuilder(t.gameObject.scene.name);
             var parts = new List<string>();
-            for (; t != null; t = t.parent) parts.Add(t.GetSiblingIndex() + t.name);
+            for (; t != null; t = t.parent) parts.Add(t.name + "#" + Nth(t));
             for (int i = parts.Count - 1; i >= 0; i--) b.Append('/').Append(parts[i]);
             return b.ToString();
+        }
+
+        /// <summary>Counted among those of the same name only, so an extra object made in code on one PC doesn't shift the rest.</summary>
+        static int Nth(Transform t)
+        {
+            int n = 0;
+            if (t.parent != null)
+            {
+                foreach (Transform c in t.parent) { if (c == t) break; if (c.name == t.name) n++; }
+                return n;
+            }
+            foreach (var root in t.gameObject.scene.GetRootGameObjects()) { if (root == t.gameObject) break; if (root.name == t.name) n++; }
+            return n;
         }
 
         void Make(CoopThing t)

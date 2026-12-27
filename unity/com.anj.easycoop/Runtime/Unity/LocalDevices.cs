@@ -56,7 +56,7 @@ namespace EasyCoop
             var k = Keyboard.current;
             if (k != null)
             {
-                Take(KeyboardKey, Main(k, Mouse.current), k.spaceKey.wasPressedThisFrame, k.backspaceKey.wasPressedThisFrame, k.enterKey.wasPressedThisFrame);
+                Take(KeyboardKey, First(k, Mouse.current), k.spaceKey.wasPressedThisFrame, k.backspaceKey.wasPressedThisFrame, k.enterKey.wasPressedThisFrame);
                 if (TwoKeyboards) Take(SecondKeyboardKey, Second(k), k.rightCtrlKey.wasPressedThisFrame, false, k.numpadEnterKey.wasPressedThisFrame);
             }
             foreach (var pad in Gamepad.all)
@@ -80,7 +80,7 @@ namespace EasyCoop
 
         static int Lean(float v) => v > 0.6f ? 1 : v < -0.6f ? -1 : 0;
 
-        static CoopInput Main(Keyboard k, Mouse m)
+        static CoopInput First(Keyboard k, Mouse m)
         {
             var i = new CoopInput
             {
