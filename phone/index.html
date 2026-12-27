@@ -1,1 +1,97 @@
-<script></script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- The page's own colours in the phone's dark mode too: iPhones otherwise darken buttons and inputs by themselves. -->
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#1b2030">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Join the game</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<!-- Your game's look goes in here. An update of the kit leaves it alone. -->
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main id="seats"></main>
+
+<!-- One copy per player: a tablet can seat two. Look ids up through the seat, not the document. -->
+<template id="seat">
+  <section id="connecting" class="screen">
+    <h1 class="title"></h1>
+    <p id="connectingText" class="big">Connecting...</p>
+  </section>
+
+  <form id="join" class="screen" hidden autocomplete="off">
+    <h1 class="title"></h1>
+    <label for="nameInput">YOUR NAME</label>
+    <input id="nameInput" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Name">
+    <p id="joinError" class="error" hidden></p>
+    <button id="joinButton" class="go" type="submit">JOIN</button>
+    <button class="quiet addSeat" type="button" hidden>TWO PLAYERS ON THIS SCREEN</button>
+    <button class="quiet closeSeat" type="button" hidden>ONE PLAYER ON THIS SCREEN</button>
+  </form>
+
+  <section id="lobby" class="screen" hidden>
+    <header>
+      <button id="colorDown" class="small" aria-label="Previous colour">&#9664;</button>
+      <button id="me" class="nameplate" aria-label="Change name"></button>
+      <button id="colorUp" class="small" aria-label="Next colour">&#9654;</button>
+    </header>
+    <p id="lobbyText" class="big" hidden></p>
+    <div id="characters" class="grid" hidden></div>
+    <ul id="roster"></ul>
+    <p id="lobbyHint"></p>
+    <div id="captainLobby" class="row" hidden>
+      <button id="removeBot">- BOT</button>
+      <button id="addBot">+ BOT</button>
+    </div>
+    <button id="ready" class="go">READY</button>
+    <button id="start" class="big-button" hidden>START</button>
+    <button id="toLobby" class="go" hidden>PLAY AGAIN</button>
+    <button id="lobbyLeave" class="quiet">LEAVE</button>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <header>
+      <span id="playName" class="nameplate"></span>
+      <span id="stats"></span>
+      <button id="emoteButton" class="small" aria-label="Emotes" hidden>&#9786;</button>
+      <button id="menuButton" class="small" aria-label="Menu">&#9776;</button>
+    </header>
+    <div id="viewText"><strong id="viewTitle"></strong><span id="viewLine"></span></div>
+    <div id="choices"></div>
+    <div id="controls">
+      <div id="left" class="zone"><div class="stick"><div class="knob"></div></div></div>
+      <div id="right" class="zone"><div class="stick"><div class="knob"></div></div></div>
+      <div id="touchpad"><span>SWIPE HERE</span></div>
+      <div id="buttons"></div>
+    </div>
+    <div id="emotes" class="sheet" hidden></div>
+  </section>
+
+  <section id="vote" class="screen" hidden>
+    <p id="voteTitle" class="big"></p>
+    <div id="voteOptions"></div>
+  </section>
+
+  <section id="menu" class="screen" hidden>
+    <p id="menuTitle" class="big">MENU</p>
+    <button id="resume" class="go">BACK TO THE GAME</button>
+    <button id="pause" class="captain">PAUSE FOR EVERYONE</button>
+    <button id="endGame" class="captain danger">BACK TO THE LOBBY</button>
+    <div id="kickList" class="captain"></div>
+    <button id="menuLeave" class="quiet">LEAVE THE GAME</button>
+  </section>
+
+  <section id="gone" class="screen" hidden>
+    <h1 class="title"></h1>
+    <p id="goneText" class="big"></p>
+    <button id="rejoin" class="go">JOIN AGAIN</button>
+  </section>
+</template>
+<script src="app.js"></script>
+</body>
+</html>

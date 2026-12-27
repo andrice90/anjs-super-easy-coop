@@ -1,0 +1,89 @@
+:root {
+  --page: #1b2030; --panel: #2a3145; --line: #465070; --ink: #f4f1e8; --dim: #a7b0c8;
+  --go: #3fae5a; --big: #e8a92c; --danger: #d6453d; --me: #3b80ff;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: only light;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body {
+  height: 100%; overflow: hidden; background: var(--page); color: var(--ink); font: 700 16px/1.25 var(--font);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%;
+}
+#seats { position: fixed; inset: 0; display: flex; }
+.seat { position: relative; flex: 1; min-width: 0; container-type: size; }
+#seats.split .seat + .seat { border-left: 4px solid var(--line); }
+
+.screen {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.screen > * { width: 100%; max-width: 460px; flex-shrink: 0; }
+#connecting, #join, #vote, #menu, #gone { justify-content: safe center; text-align: center; }
+.title { font-size: clamp(26px, 9cqw, 44px); line-height: 1.1; overflow-wrap: anywhere; }
+.big { font-size: 22px; }
+.error { color: #ffb4a8; }
+
+button, input { font: inherit; color: var(--ink); border-radius: 12px; border: 2px solid var(--line); background: var(--panel); min-height: 52px; padding: 8px 14px; appearance: none; -webkit-appearance: none; }
+input { width: 100%; text-align: center; font-size: 22px; user-select: text; -webkit-user-select: text; border-color: var(--dim); }
+button { touch-action: manipulation; }
+button:active, button.held { filter: brightness(1.25); transform: translateY(2px); }
+button:disabled { opacity: .4; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--big); outline-offset: 2px; }
+button.go { background: var(--go); border-color: transparent; color: #fff; }
+button.big-button { background: var(--big); border-color: transparent; color: #221803; min-height: 68px; font-size: 24px; }
+button.danger { background: var(--danger); border-color: transparent; color: #fff; }
+button.quiet { background: none; color: var(--dim); }
+button.small { min-height: 44px; min-width: 48px; padding: 0 10px; }
+button.on { outline: 4px solid var(--big); outline-offset: -4px; }
+
+header, .row { display: flex; gap: 8px; align-items: center; }
+.row > * { flex: 1; }
+.nameplate { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 0; background: var(--me); color: #fff; padding: 8px 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #0009; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+#roster { list-style: none; padding: 0; display: grid; gap: 6px; }
+#roster li { display: flex; gap: 10px; align-items: center; background: var(--panel); border-radius: 10px; padding: 8px 12px; }
+#roster .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+#roster .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#roster .note { color: var(--dim); font-size: 13px; }
+#roster .away { opacity: .5; }
+#lobbyHint { text-align: center; color: var(--dim); }
+
+/* Playing: nothing here scrolls, and a finger that slides stays with what it touched. */
+#play { overflow: hidden; gap: 8px; touch-action: none; }
+#play > * { max-width: none; }
+#playName { flex: 0 1 auto; font-size: 14px; }
+#stats { flex: 1; min-width: 0; display: flex; gap: 12px; justify-content: center; overflow: hidden; white-space: nowrap; font-size: 15px; }
+#stats b { color: var(--big); }
+#viewText { text-align: center; display: flex; flex-direction: column; gap: 2px; min-height: 1.25em; }
+#viewText strong { font-size: 20px; }
+#viewText span { color: var(--dim); }
+#play.turn { box-shadow: inset 0 0 0 5px var(--go); }
+#choices { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-content: center; touch-action: pan-y; }
+#choices button { flex: 1 1 42%; min-height: 60px; font-size: 18px; }
+#choices button.big { flex-basis: 100%; min-height: 76px; font-size: 22px; background: var(--big); color: #221803; border-color: transparent; }
+#choices button.go { flex-basis: 100%; min-height: 76px; font-size: 22px; }
+#choices button.die { flex: 0 0 min(17%, 96px); padding: 0; aspect-ratio: 1; font-size: 32px; background: #f8f4e6; color: #222; border-color: #cfc7ad; }
+#choices button.die.on { background: var(--big); }
+.layout-choices #choices { flex: 1; overflow-y: auto; }
+.layout-choices #controls { display: none; }
+
+#controls { flex: 1; min-height: 0; display: flex; gap: 10px; touch-action: none; }
+.zone, #touchpad { flex: 1; position: relative; border-radius: 18px; background: #0003; border: 2px dashed var(--line); touch-action: none; }
+.stick { position: absolute; left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px; border-radius: 50%; border: 4px solid var(--line); pointer-events: none; }
+.knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; background: var(--me); }
+#touchpad { display: grid; place-items: center; color: var(--line); }
+#touchpad.held { background: #fff1; }
+#buttons { flex: 1; display: grid; gap: 10px; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); touch-action: none; }
+#buttons button { min-height: 0; padding: 4px; font-size: 18px; border-radius: 22px; touch-action: none; overflow-wrap: anywhere; }
+#buttons button.held { background: var(--me); color: #fff; }
+.layout-stick #right, .layout-stick #touchpad, .layout-twinstick #touchpad, .layout-pad .zone { display: none; }
+.layout-twinstick #buttons { flex: 0 1 26%; grid-template-columns: 1fr; }
+.no-buttons #buttons { display: none; }
+@container (orientation: portrait) {
+  .layout-pad #controls { flex-direction: column; }
+  .layout-pad #touchpad { flex: 2; }
+}
+#emotes { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--page); border-top: 3px solid var(--line); }
+#voteOptions, #kickList { display: grid; gap: 10px; }
+#voteOptions button { display: flex; justify-content: space-between; min-height: 64px; font-size: 18px; }

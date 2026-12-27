@@ -1,0 +1,12 @@
+{
+  "gameId": "coin-rush",
+  "title": "Coin Rush",
+  "maxPlayers": 4,
+  "modes": { "steam": false, "lan": true, "phones": true, "controllers": true },
+  "sync": "realtime",
+  "view": "shared",
+  "death": "revive",
+  "phone": { "layout": "stick", "buttons": [{ "id": "A", "label": "DASH" }] },
+  "emotes": ["NICE!", "HELP!", "OOPS"],
+  "scaling": { "coins": 0.6, "slimes": 0.5 }
+}

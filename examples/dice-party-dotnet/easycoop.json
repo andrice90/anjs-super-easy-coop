@@ -1,0 +1,10 @@
+{
+  "gameId": "dice-party",
+  "title": "Dice Party",
+  "maxPlayers": 4,
+  "modes": { "steam": false, "lan": true, "phones": true, "controllers": false },
+  "sync": "turns",
+  "phone": { "layout": "choices", "hostName": "dice" },
+  "emotes": ["NICE!", "OOPS", "HURRY UP"],
+  "scaling": { "enemyHealth": 0.6 }
+}
