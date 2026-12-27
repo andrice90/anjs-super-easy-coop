@@ -270,8 +270,12 @@ static class Tests
 
     public static void Late_joiner_and_leaver_in_a_turn_based_game()
     {
-        var r = new Room(Turns); r.Add(Turns); var rules = StartDice(r).ToList();
-        PlaySome(r, rules.ToArray(), 12, new Random(5));
+        Room r; List<DiceRules> rules;
+        do // the dice differ each time, and a lucky party has already won by now
+        {
+            r = new Room(Turns); r.Add(Turns); rules = StartDice(r).ToList();
+            PlaySome(r, rules.ToArray(), 12, new Random(5));
+        } while (r.Host.Phase != CoopPhase.Playing);
         var c = r.Add(Turns); rules.Add(new DiceRules(c)); bool replayed = false; c.Commands.Apply += _ => replayed |= c.Commands.Replaying;
         r.Run(0.4);
         Check(replayed, "the log is replayed"); SameState(r, rules.ToArray(), "watching");

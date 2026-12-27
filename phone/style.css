@@ -80,7 +80,7 @@ header { flex-wrap: nowrap; }
 #buttons { flex: 1; display: grid; gap: 10px; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); touch-action: none; }
 #buttons button { min-height: 0; padding: 4px; font-size: 18px; border-radius: 22px; touch-action: none; overflow-wrap: anywhere; }
 #buttons button.held { background: var(--me); color: #fff; }
-.layout-stick #right, .layout-stick #touchpad, .layout-twinstick #touchpad, .layout-pad .zone { display: none; }
+.layout-stick #right, .layout-stick #touchpad, .layout-twinstick #touchpad, .layout-pad #right { display: none; }
 .layout-twinstick #buttons { flex: 0 1 26%; grid-template-columns: 1fr; }
 .no-buttons #buttons { display: none; }
 @container (orientation: portrait) {

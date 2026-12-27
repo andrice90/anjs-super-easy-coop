@@ -15,9 +15,10 @@ import { Session, BUTTONS, readConfig, scale } from "./session.js";
 
 const DEAD_ZONE = 0.18, STALE_MS = 1000, SEND_MS = 33, REDIAL_MS = 1000;
 export const KEYBOARDS = {
-  keyboard: { name: "WASD", up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", A: "Space", B: "KeyE", X: "KeyQ", Y: "KeyF", Start: "Enter" },
-  keyboard2: { name: "ARROWS", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", A: "ControlRight", B: "ShiftRight", X: "Slash", Y: "Period", Start: "NumpadEnter" },
-};
+  keyboard: { name: "WASD", up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", A: "Space", B: "KeyE", X: "KeyQ", Y: "KeyF", L: "KeyZ", R: "KeyC", Start: "Enter" },
+  keyboard2: { name: "ARROWS", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", A: "Slash", B: "Period", X: "Comma", Y: "KeyM", Start: "NumpadEnter" },
+}; // no Ctrl: with the other player's W it closes the tab. A game with other keys changes these before connect()
+const MOUSE = { 0: ["X", "R2"], 2: ["R"] };
 const PAD_BUTTONS = { 0: "A", 1: "B", 2: "X", 3: "Y", 4: "L", 5: "R", 6: "L2", 7: "R2", 8: "Select", 9: "Start", 12: "Up", 13: "Down", 14: "Left", 15: "Right" };
 const bit = name => 1 << BUTTONS.indexOf(name);
 const noInput = () => ({ moveX: 0, moveY: 0, aimX: 0, aimY: 0, lookX: 0, lookY: 0, held: 0, pressed: 0 });
@@ -58,6 +59,11 @@ class Coop {
     this.online = false;
     /** Set to move bots: seat => ({ moveX, moveY, held: ["A"] }) */
     this.botInput = null;
+    /** Set for a game that's aimed with the mouse: seat => [x, y], where that player is on the page. The mouse is the WASD player's. */
+    this.aimFrom = null;
+    /** Nobody else at this PC: both sides of the keyboard and every pad are the one player's. */
+    this.alone = !this.config.modes.controllers;
+    this.mouse = { x: 0, y: 0, lookX: 0, lookY: 0, held: 0, pressed: 0, used: false };
     this.handlers = {};
     this.told = {};
     this.keys = new Set();
@@ -71,21 +77,40 @@ class Coop {
       if (Object.values(KEYBOARDS).some(k => Object.values(k).includes(e.code))) e.preventDefault(); // no scrolling by arrow or space
     });
     addEventListener("keyup", e => this.keys.delete(e.code));
-    addEventListener("blur", () => this.keys.clear());
+    addEventListener("blur", () => { this.keys.clear(); this.mouse.held = 0; });
+    const mouse = this.mouse, bits = e => (MOUSE[e.button] || []).reduce((b, name) => b | bit(name), 0);
+    addEventListener("pointermove", e => {
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.used = true;
+      if (document.pointerLockElement) { mouse.lookX += e.movementX; mouse.lookY -= e.movementY; }
+    });
+    addEventListener("mousedown", e => { if (!(e.target.closest && e.target.closest("button, input, a, .coop-lobby"))) { mouse.held |= bits(e); mouse.pressed |= bits(e); } });
+    addEventListener("mouseup", e => { mouse.held &= ~bits(e); });
+    addEventListener("contextmenu", e => { if (this.usesMouse) e.preventDefault(); });
   }
 
   on(event, run) { (this.handlers[event] ||= []).push(run); return this; }
   emit(event, ...args) { for (const run of this.handlers[event] || []) run(...args); }
   send(message) { this.link.send(message); }
 
+  get usesMouse() { return !!(this.aimFrom || document.pointerLockElement); }
   get playing() { return this.seats.filter(s => s.playing); }
   seat(id) { return this.seats.find(s => s.id === id); }
   isLocal(seat) { return seat.screen === this.screen; }
   /** How much bigger a number gets with this many players (config.scaling). */
-  scale(what, players = this.playing.length) { return scale(this.config, what, players); }
+  scale(what, players = this.playing.length) {
+    if (!(what in this.config.scaling) && !this.told["scale " + what]) { this.told["scale " + what] = () => { }; console.warn(`Co-op: "${what}" isn't in the config's scaling, so it never grows`); }
+    return scale(this.config, what, players);
+  }
 
   // The game (host)
   start() { this.send({ t: "start" }); }
+  /** One player with every device here, straight into the game: for a title screen's own PLAY. False if others are in the lobby. */
+  playSolo() {
+    if (!this.isHost || this.phase === "playing" || this.seats.some(s => s.screen !== this.screen)) return false;
+    this.alone = true;
+    this.send({ t: "solo", key: "keyboard" });
+    return true;
+  }
   end(result) { this.send({ t: "end", result }); }
   toLobby() { this.send({ t: "lobby" }); }
   pause(on) { this.send({ t: "pause", on }); }
@@ -130,7 +155,7 @@ class Coop {
       case "chose": { const s = this.seat(m.seat); if (s) this.emit("chose", s, m.k, m.a, m.b); break; }
       case "emote": { const s = this.seat(m.seat); if (s) this.emit("emote", s, this.config.emotes[m.emote]); break; }
       case "voted": { const done = this.voteDone; this.voteDone = null; if (done) done(m.winner); break; }
-      case "refused": this.emit("refused", m.why); break;
+      case "refused": if (this.phase === "lobby") this.alone = !this.config.modes.controllers; this.emit("refused", m.why); break;
     }
   }
 
@@ -145,7 +170,7 @@ class Coop {
       for (const s of wasPlaying) if (!this.playing.includes(s)) this.emit("leave", s);
     }
     if (this.phase === "ended" && wasPhase === "playing") this.emit("end", this.result);
-    if (this.phase === "lobby" && wasPhase !== "lobby") { this.shared = null; this.emit("lobby"); }
+    if (this.phase === "lobby" && wasPhase !== "lobby") { this.shared = null; this.alone = !this.config.modes.controllers; this.emit("lobby"); }
     this.emit("change");
   }
 
@@ -154,9 +179,22 @@ class Coop {
     this.link.tick();
     this.newPads = [];
     this.confirms = new Set(); // seats that pressed A or Start here, for menus: input itself is for the game
-    for (const key of Object.keys(KEYBOARDS)) this.device(key, this.readKeyboard(KEYBOARDS[key]));
-    for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) if (pad && pad.connected) this.device("pad" + pad.index, this.readPad(pad));
+    this.wantsPause = this.keysPressed.has("Escape");
+    this.wantsSolo = this.keysPressed.has(KEYBOARDS.keyboard.Start);
+    const all = Object.keys(KEYBOARDS).map(key => [key, this.readKeyboard(KEYBOARDS[key])]);
+    if (this.usesMouse) this.addMouse(all[0][1]);
+    for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) if (pad && pad.connected) all.push(["pad" + pad.index, this.readPad(pad)]);
+    for (const [key, i] of all) if (key.startsWith("pad")) {
+      if (i[6] & bit("Start") & ~(this["start " + key] || 0) && (this.alone || this.seats.some(s => s.screen === this.screen && s.key === key && s.playing))) this.wantsPause = true;
+      this["start " + key] = i[6];
+    }
+    if (this.alone) this.device("keyboard", all.map(([, i]) => i).reduce((sum, i) => {
+      for (const at of [0, 2]) if (i[at] || i[at + 1]) { sum[at] = i[at]; sum[at + 1] = i[at + 1]; }
+      return [...sum.slice(0, 4), sum[4] + i[4], sum[5] + i[5], sum[6] | i[6], sum[7] | i[7]];
+    }));
+    else for (const [key, i] of all) this.device(key, i);
     this.keysPressed.clear();
+    this.mouse.pressed = this.mouse.lookX = this.mouse.lookY = 0;
     if (this.isHost && this.botInput)
       for (const s of this.playing) if (s.bot) {
         const i = this.botInput(s) || {};
@@ -182,10 +220,16 @@ class Coop {
     this.outbox.set(seat.id, i);
   }
 
+  addMouse(i) {
+    const m = this.mouse, seat = this.seats.find(s => s.screen === this.screen && s.key === "keyboard" && s.playing), from = seat && m.used && this.aimFrom && this.aimFrom(seat);
+    if (from) { const x = m.x - from[0], y = from[1] - m.y, l = Math.hypot(x, y); if (l > 1) { i[2] = x / l; i[3] = y / l; } }
+    i[4] += m.lookX; i[5] += m.lookY; i[6] |= m.held; i[7] |= m.pressed;
+  }
+
   readKeyboard(k) {
     const on = code => this.keys.has(code) || this.keysPressed.has(code), axis = (minus, plus) => (on(plus) ? 1 : 0) - (on(minus) ? 1 : 0);
     let held = 0, pressed = 0;
-    for (const b of ["A", "B", "X", "Y", "Start"]) { if (this.keys.has(k[b])) held |= bit(b); if (this.keysPressed.has(k[b])) pressed |= bit(b); }
+    for (const b of BUTTONS) if (k[b]) { if (this.keys.has(k[b])) held |= bit(b); if (this.keysPressed.has(k[b])) pressed |= bit(b); }
     return [axis(k.left, k.right), axis(k.down, k.up), 0, 0, 0, 0, held, pressed];
   }
 

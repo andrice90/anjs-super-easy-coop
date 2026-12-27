@@ -13,22 +13,28 @@ const CSS = `
 .coop-lobby button{font:inherit;color:#fff;background:#465070;border:0;border-radius:10px;padding:10px 16px;margin:4px 6px 4px 0;cursor:pointer}
 .coop-lobby button.go{background:#3fae5a}.coop-lobby button:disabled{opacity:.4}`;
 
-export function addLobby(coop) {
+const KEY_NAMES = { Slash: "/", Period: ".", Comma: ",", ControlRight: "right Ctrl", ShiftRight: "right Shift" };
+const keyName = code => KEY_NAMES[code] || code.replace(/^Key/, "");
+
+/** pause: Escape and a pad's Start pause the game. Off for a game that does that itself. */
+export function addLobby(coop, { pause = true } = {}) {
   document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
   const root = Object.assign(document.createElement("div"), { className: "coop-lobby" });
-  root.innerHTML = `<div class="coop-box"><h1></h1><div class="left"><div class="coop-qr"></div><p class="coop-hint url"></p></div>
+  root.innerHTML = `<div class="coop-box"><h1></h1><div class="left"><div class="coop-qr"></div><p class="coop-hint url"></p><p class="coop-hint guests"></p></div>
     <div><div class="seats"></div><p class="coop-hint keys"></p><p class="coop-hint blocker"></p>
-    <button class="bots less">- BOT</button><button class="bots more">+ BOT</button><button class="go main"></button></div></div>`;
+    <button class="bots less">- BOT</button><button class="bots more">+ BOT</button><button class="out">TO THE LOBBY</button><button class="go main"></button></div></div>`;
   document.body.append(root);
   const $ = s => root.querySelector(s);
-  let shownQr = "";
+  let shownQr = "", wasAlone = false;
   $(".more").onclick = () => coop.addBot();
   $(".less").onclick = () => coop.removeBot();
+  $(".out").onclick = () => coop.toLobby();
   $(".main").onclick = main;
+  coop.on("start", () => { wasAlone = coop.alone && coop.config.modes.controllers; });
 
   function main() {
     if (!coop.isHost) return;
-    if (coop.phase === "ended") coop.toLobby();
+    if (coop.phase === "ended") { if (!wasAlone || !coop.playSolo()) coop.toLobby(); }
     else if (coop.paused) coop.pause(false);
     else coop.start();
   }
@@ -37,7 +43,9 @@ export function addLobby(coop) {
     const c = coop, lobby = c.phase === "lobby";
     root.hidden = c.phase === "playing" && !c.paused;
     $("h1").textContent = c.phase === "ended" ? c.result : c.paused ? "PAUSED" : c.config.title;
-    $(".left").hidden = !c.info.url;
+    $(".left").hidden = !c.info.url && !c.info.guests;
+    $(".coop-qr").hidden = !c.info.url;
+    $(".guests").textContent = c.info.guests ? "Other PCs: " + c.info.guests : "";
     if (c.info.url && shownQr !== c.info.url) { shownQr = c.info.url; $(".coop-qr").innerHTML = c.info.qr; $(".url").textContent = c.info.url; }
     $(".seats").replaceChildren(...c.seats.map(s => {
       const row = Object.assign(document.createElement("div"), { className: "coop-seat" });
@@ -49,9 +57,10 @@ export function addLobby(coop) {
       return row;
     }));
     const pads = c.config.modes.controllers ? "Controllers: press A to join, A again for ready. " : "";
-    $(".keys").textContent = lobby ? `${pads}Keyboard: ${Object.values(KEYBOARDS).slice(0, c.config.modes.controllers ? 2 : 1).map(k => `${k.A.replace(/Right$/, " (right)")} for ${k.name}`).join(", ")}.` : "";
+    $(".keys").textContent = lobby ? `${pads}Keyboard: ${Object.values(KEYBOARDS).slice(0, c.config.modes.controllers ? 2 : 1).map(k => `${keyName(k.A)} for ${k.name}`).join(", ")}.${c.isHost && !c.seats.length ? ` Alone: ${keyName(KEYBOARDS.keyboard.Start)}.` : ""}` : "";
     $(".blocker").textContent = lobby ? c.blocker || (c.isHost ? "" : "WAITING FOR THE HOST TO START") : "";
     for (const b of root.querySelectorAll(".bots")) b.hidden = !lobby || !c.isHost;
+    $(".out").hidden = lobby || !c.isHost;
     $(".main").hidden = !c.isHost;
     $(".main").disabled = lobby && !!c.blocker;
     $(".main").textContent = c.phase === "ended" ? "PLAY AGAIN" : c.paused ? "RESUME" : "START";
@@ -61,6 +70,8 @@ export function addLobby(coop) {
 
   /** Call after coop.update(): devices join, get ready and go on with A. */
   return function lobbyFrame() {
+    if (pause && coop.isHost && coop.phase === "playing" && coop.wantsPause) coop.pause(!coop.paused);
+    if (coop.phase === "lobby" && !coop.seats.length && coop.wantsSolo && coop.playSolo()) return;
     for (const key of coop.newPads) if (coop.phase === "lobby" || (coop.phase === "playing" && coop.config.dropIn)) coop.join(key);
     for (const s of coop.confirms) {
       if (coop.phase === "ended") main();

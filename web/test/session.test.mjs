@@ -69,6 +69,7 @@ test("a guest screen speaks only for its own seats, and gets them back after a r
   s.hearScreen(g, { t: "name", seat: h.id, v: "HACK" }); s.hearScreen(g, { t: "end", result: "x" }); assert.equal(h.name, "H");
   s.setReady(h, true); s.setReady(mine, true); s.start();
   s.dropScreen(g); assert.ok(!mine.here); const again = s.addScreen(() => { }, "tab"); assert.ok(mine.here && mine.screen === again.id);
+  assert.ok(h.captain, "the host's own player is captain");
   s.dropScreen(host); wait(1); assert.equal(s.phase, "lobby"); assert.equal(s.host, again, "the next screen can start a new game");
 });
 

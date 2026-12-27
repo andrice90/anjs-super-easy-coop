@@ -31,7 +31,7 @@ Without the link, or with another agent, say: *"Make my game co-op with ../anjs-
 
 It asks how many players, which kinds of co-op, one shared camera or a split screen, and what happens when someone goes down. Then it sets the kit up, changes your game, tests it and tells you how to play. It works best in a project that's in git, so you can look at the changes and go back.
 
-You need Python 3.8. For Unity: 2021.3 or newer. For browser games: Node 22.
+You need Python 3.8. For Unity: 2021.3 or newer. For browser games: Node 18.
 
 ## Try it now
 
@@ -64,4 +64,4 @@ In Unity: put `unity/com.anj.easycoop` in a project's `Packages`, copy a sample'
 
 ## How far it's tested
 
-The rules, the network code, the phone page and the browser side are tested by running them, on one machine. The Unity scripts compile against Unity's own assemblies and run on an imitation of the engine. **They haven't been opened in the Unity editor yet**, and Steam, real phones and a second PC haven't been tried with this version. The code for those comes from Slap Soccer and Dice Dragons.
+The rules, the network code, the phone page and the browser side are tested by running them, on one machine. The Unity scripts compile against Unity's own assemblies and run on an imitation of the engine. The skill was also tried on two small finished games, one in the browser and one in Unity: an agent made both co-op without asking anything after the first questions. **Nothing has been opened in the Unity editor yet**, and Steam, real phones and a second PC haven't been tried with this version. The code for those comes from Slap Soccer and Dice Dragons.

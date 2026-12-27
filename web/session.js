@@ -12,11 +12,11 @@ export const cleanName = (raw, fallback) => String(raw ?? "").replace(/[^\p{L}\p
 
 const DEFAULTS = {
   gameId: "my-game", title: "My Game", maxPlayers: 4, minPlayers: 1, dropIn: true, botsFillAway: true, awaySeconds: 25,
-  modes: {}, sync: "realtime", view: "shared", death: "revive", characters: [], repeatCharacters: true, emotes: [], scaling: {},
+  modes: { lan: true, phones: true, controllers: true }, sync: "realtime", view: "shared", death: "revive", characters: [], repeatCharacters: true, emotes: [], scaling: {},
 };
 
 export function readConfig(given = {}) {
-  const c = { ...DEFAULTS, ...given, phone: { layout: "stick", buttons: [], hostName: "game", ...given.phone } };
+  const c = { ...DEFAULTS, ...given, modes: { ...DEFAULTS.modes, ...given.modes }, phone: { layout: "stick", buttons: [], hostName: "game", ...given.phone } };
   for (const b of c.phone.buttons) if (!BUTTONS.includes(b.id)) throw new Error(`easycoop.json: phone button "${b.id}" isn't one of ${BUTTONS.join(", ")}`);
   if (!["stick", "twinstick", "pad", "choices"].includes(c.phone.layout)) throw new Error(`easycoop.json: phone layout "${c.phone.layout}"`);
   c.maxPlayers = Math.max(1, Math.min(64, c.maxPlayers));
@@ -84,6 +84,7 @@ export class Session {
         let s = this.seats.find(o => o.screen === screen.id && o.key === key);
         if (!s) s = this.admit(m.source === "pad" ? "pad" : "keyboard", screen.id, key, m.name, screen.token);
         if (!s) screen.send({ t: "refused", key, why: this.fullReason() });
+        else if (this.phase === "playing" && !s.playing) this.setReady(s, true); // one press is enough to drop in
         break;
       }
       case "input":
@@ -108,6 +109,7 @@ export class Session {
   hearHost(m, seat) {
     switch (m.t) {
       case "start": this.start(); break;
+      case "solo": this.solo(m.key); break;
       case "end": this.end(m.result); break;
       case "lobby": this.toLobby(); break;
       case "pause": this.pause(m.on); break;
@@ -293,6 +295,17 @@ export class Session {
     this.changed = true;
   }
 
+  /** One player at the host screen, straight in. Not when phones or other PCs are in the lobby already. */
+  solo(key) {
+    if (this.phase === "ended") this.toLobby();
+    if (this.phase !== "lobby" || this.seats.some(s => s.screen !== this.host.id)) { this.host.send({ t: "refused", why: "SOMEONE ELSE IS IN" }); return; }
+    for (const s of this.seats.filter(s => s.key !== key)) this.remove(s);
+    const s = this.seats[0] || this.admit("keyboard", this.host.id, key, "", this.host.token);
+    s.ready = s.playing = true;
+    this.phase = "playing";
+    this.changed = true;
+  }
+
   end(result) {
     if (this.phase !== "playing") return;
     this.phase = "ended";
@@ -349,7 +362,8 @@ export class Session {
     this.tallyVote();
     if (!this.changed) return;
     this.changed = false;
-    const captain = this.seats.find(s => s.source !== "bot" && s.here);
+    // Someone at the host's own screen or on a phone, as only they can start. Otherwise the first guest.
+    const people = this.seats.filter(s => s.source !== "bot" && s.here), captain = people.find(s => !s.screen || !this.host || s.screen === this.host.id) || people[0];
     for (const s of this.seats) s.captain = s === captain;
     const vote = this.vote && { title: this.vote.title, options: this.vote.options.map((label, i) => ({ label, votes: [...this.vote.cast.values()].filter(c => c === i).length })) };
     const blocker = this.blocker();

@@ -3,7 +3,8 @@
 // against the C# host (needs the .NET 8 SDK; --web-only leaves that out).
 const { chromium, devices } = require("playwright");
 const { spawn } = require("node:child_process");
-const { mkdirSync } = require("node:fs");
+const { mkdirSync, mkdtempSync, writeFileSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const kit = join(__dirname, "..", ".."), shots = process.argv.slice(2).find(a => !a.startsWith("--"));
 if (shots) mkdirSync(shots, { recursive: true });
@@ -105,14 +106,74 @@ async function webGame(browser) {
   try {
     const page = await newPage(browser, { viewport: { width: 1000, height: 600 } }, "static");
     await page.route("**/after/coop/*", r => r.continue({ url: r.request().url().replace("/examples/coin-rush-web/after/coop/", "/web/") }));
-    problems.length = 0;
     await page.goto("http://127.0.0.1:8191/examples/coin-rush-web/after/"); await page.waitForSelector(".coop-lobby");
-    await page.keyboard.press("Space"); await wait(100); await page.keyboard.press("ControlRight"); await wait(100);
+    await page.keyboard.press("Space"); await wait(100); await page.keyboard.press("Slash"); await wait(100);
     check((await page.locator(".coop-seat").count()) === 2, "two players on one keyboard");
-    await page.click(".more"); await page.keyboard.press("ControlRight"); await wait(60); await page.keyboard.press("Space"); await wait(100); await page.keyboard.press("Space");
+    await page.click(".more"); await page.keyboard.press("Slash"); await wait(60); await page.keyboard.press("Space"); await wait(100); await page.keyboard.press("Space");
     await until("play starts from the keyboard", 1500, async () => !(await page.isVisible(".coop-lobby")));
-    problems.splice(0, problems.length, ...problems.filter(p => !/404/.test(p))); // asking whether there's a server
   } finally { files.kill(); }
+}
+
+/** The parts the example doesn't use, with a page that only shows each player's controls. */
+async function smallGame(browser) {
+  const folder = mkdtempSync(join(tmpdir(), "easycoop-"));
+  writeFileSync(join(folder, "index.html"), `<!doctype html><title>Test</title><body style="margin:0;height:100vh"><script type="module">
+    import { connect } from "./coop/coop.js"; import { addLobby } from "./coop/lobby.js";
+    const coop = window.coop = await connect(await fetch("easycoop.json").then(r => r.json())), frame = addLobby(coop);
+    window.sum = { presses: 0, look: [0, 0] }; coop.aimFrom = () => [400, 300];
+    (function loop() { coop.update(); frame(); for (const s of coop.playing) { if (s.pressed("A")) sum.presses++; sum.look[0] += s.input.lookX; sum.look[1] += s.input.lookY; } requestAnimationFrame(loop); })();
+  </script>`);
+  const start = modes => {
+    writeFileSync(join(folder, "easycoop.json"), JSON.stringify({ title: "Test", maxPlayers: 4, modes, phone: { layout: "pad", buttons: [{ id: "A", label: "JUMP" }] } }));
+    return run(process.execPath, [join(kit, "web/server.mjs"), "--game", folder, "--port", modes.lan ? "8200" : "8220", "--local"], /localhost:(\d+)/);
+  };
+  const first = page => page.evaluate(() => { const s = coop.playing[0]; return s && { ...s.input, x: Math.sign(s.input.moveX) }; });
+  const open = async (url, name) => {
+    const page = await newPage(browser, { viewport: { width: 800, height: 600 } }, name);
+    await page.addInitScript(() => { window.pads = []; navigator.getGamepads = () => window.pads; });
+    await page.goto(url); await page.waitForSelector(".coop-lobby", { state: "attached" });
+    return page;
+  };
+  const pad = (page, button, x = 0) => page.evaluate(([b, x]) => { window.pads = [{ index: 0, connected: true, axes: [x, 0, 0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === b })) }]; }, [button, x]);
+  let server = await start({ lan: true, phones: true, controllers: true });
+  try {
+    const url = "http://127.0.0.1:" + server.found, tv = await open(url, "small tv");
+    check((await tv.textContent(".guests")).includes(url), "the lobby has the address for other PCs");
+    await tv.keyboard.press("Enter"); await until("Enter alone goes straight in", 1500, async () => (await tv.evaluate(() => coop.phase)) === "playing");
+    await tv.keyboard.down("ArrowRight"); await until("alone, the arrows are the same player's", 1500, async () => (await first(tv)).x === 1); await tv.keyboard.up("ArrowRight");
+    await pad(tv, -1, -1); await until("and so is a pad", 1500, async () => (await first(tv)).x === -1); await pad(tv, 0); await wait(100); await pad(tv, -1);
+    check((await tv.evaluate(() => coop.seats.length)) === 1, "whose A brings in nobody else");
+    await tv.mouse.move(400, 100); await until("the mouse aims from where the player is", 1500, async () => (await first(tv)).aimY > 0.99);
+    await tv.mouse.down(); await until("and its button is X", 1500, () => tv.evaluate(() => coop.playing[0].held("X"))); await tv.mouse.up();
+    await tv.keyboard.press("Escape"); await until("Escape pauses", 1500, () => tv.isVisible(".coop-lobby")); await tv.keyboard.press("Escape"); await until("and goes on", 1500, async () => !(await tv.isVisible(".coop-lobby")));
+    await tv.evaluate(() => coop.end("OVER")); await tv.click(".main"); await until("PLAY AGAIN alone is straight in again", 1500, async () => (await tv.evaluate(() => coop.phase)) === "playing");
+    await tv.evaluate(() => coop.end("OVER")); await tv.click(".out"); await until("or back to the lobby", 1500, async () => (await tv.evaluate(() => coop.phase)) === "lobby");
+
+    await tv.evaluate(() => coop.seats.forEach(s => coop.leave(s))); await wait(100);
+    const pc = await open(url, "small guest"); await pc.keyboard.press("Space"); await until("a guest PC is first in", 1500, async () => (await tv.evaluate(() => coop.seats.length)) === 1);
+    await tv.keyboard.press("Space"); await until("the captain is at the big screen all the same", 1500, () => tv.evaluate(() => coop.seats.some(s => s.captain && coop.isLocal(s))));
+    await pc.keyboard.press("Space"); await tv.keyboard.press("Space"); await wait(150); await tv.keyboard.press("Space");
+    await until("and starts the game", 1500, async () => (await tv.evaluate(() => coop.phase)) === "playing");
+    await pad(tv, 0); await until("one press drops a pad in", 1500, async () => (await tv.evaluate(() => coop.playing.length)) === 3); await pad(tv, -1);
+    await pad(tv, 9); await until("a pad's Start pauses", 1500, () => tv.evaluate(() => coop.paused)); await pad(tv, -1); await wait(60); await pad(tv, 9); await until("and goes on", 1500, () => tv.evaluate(() => !coop.paused)); await pad(tv, -1);
+
+    const p = await phone(browser, url + "/phone", "Pia"); await p.tap("#ready"); await p.waitForSelector("#play:not([hidden])");
+    check(await p.isVisible("#left") && await p.isVisible("#touchpad") && !(await p.isVisible("#right")), "the pad layout has a stick and a touchpad");
+    await shot(p, "phone-pad");
+    const touch = await fingers(p), [x, y] = await middle(p, "#left"), [lx, ly] = await middle(p, "#touchpad"), pia = () => tv.evaluate(() => { const s = coop.playing.find(s => s.name === "Pia"); return { ...s.input }; });
+    await touch("touchStart", [[x, y]]); await touch("touchMove", [[x, y - 90]]); await until("the stick walks", 1500, async () => (await pia()).moveY > 0.9); await touch("touchEnd", []);
+    await tv.evaluate(() => { sum.look = [0, 0]; }); await touch("touchStart", [[lx, ly]]); await touch("touchMove", [[lx + 40, ly - 20]]); await touch("touchEnd", []);
+    await until("the touchpad looks right and up", 1500, () => tv.evaluate(() => sum.look[0] > 20 && sum.look[1] > 10));
+  } finally { server.kill(); }
+
+  server = await start({ lan: false, phones: false, controllers: false });
+  try {
+    const url = "http://127.0.0.1:" + server.found, tv = await open(url, "small tv, nothing on");
+    check(!(await tv.isVisible(".left")), "nothing on offer that's off");
+    check((await fetch(url + "/phone")).status === 404, "no phones when they're off");
+    await pad(tv, 0); await wait(100); await pad(tv, -1); await tv.keyboard.press("Slash"); await wait(200);
+    check((await tv.evaluate(() => coop.seats.length)) === 1, "and one player, whatever they pick up");
+  } finally { server.kill(); rmSync(folder, { recursive: true }); }
 }
 
 async function csharpHost(browser) {
@@ -148,9 +209,9 @@ async function csharpHost(browser) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    await webGame(browser);
-    if (!process.argv.includes("--web-only")) await csharpHost(browser);
-    if (problems.length) throw new Error("errors in the pages:\n" + problems.join("\n"));
+    await Promise.all([webGame(browser), smallGame(browser), !process.argv.includes("--web-only") && csharpHost(browser)]); // apart from each other, so side by side
+    const real = problems.filter(p => !/404/.test(p)); // a page without a server asks whether there is one
+    if (real.length) throw new Error("errors in the pages:\n" + real.join("\n"));
     console.log("All good");
   } catch (e) { console.error(e.message, problems); process.exitCode = 1; }
   await browser.close();
