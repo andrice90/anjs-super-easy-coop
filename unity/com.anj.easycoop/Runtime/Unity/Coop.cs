@@ -117,7 +117,7 @@ namespace EasyCoop
         public static bool OpenPhones() => Manager.OpenPhones();
         public static bool HostLan(out string error) => Manager.HostLan(out error);
         public static bool JoinLan(string address, out string error) => Manager.JoinLan(address, out error);
-        /// <summary>Steam, when the project has it (EASYCOOP_STEAM). Null otherwise.</summary>
+        /// <summary>Steam, when the project has com.anj.easycoop.steam. Null otherwise.</summary>
         public static ICoopOnlineService OnlineService { get; set; }
 
         /// <summary>The host closes the game to other PCs; a client leaves it.</summary>

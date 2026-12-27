@@ -1,0 +1,8 @@
+{
+  "name": "com.anj.easycoop.steam",
+  "version": "1.0.0",
+  "displayName": "ANJ's Super Easy Co-op: Steam",
+  "description": "Steam lobbies, invites and relay networking for Easy Co-op. The kit finds it by itself when it's in the project.",
+  "unity": "2021.3",
+  "dependencies": { "com.anj.easycoop": "1.0.0" }
+}

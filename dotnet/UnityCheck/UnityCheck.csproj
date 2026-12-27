@@ -4,7 +4,7 @@
     InputSystemStubs.cs standing in for the Input System package (it isn't on NuGet). It checks names and types and runs nothing:
     the real check is the Unity editor.
       dotnet build dotnet/UnityCheck            everything but Steam
-      dotnet build dotnet/UnityCheck -p:Steam=1 with it, against plugins/Facepunch.Steamworks
+      dotnet build dotnet/UnityCheck -p:Steam=1 with it, from com.anj.easycoop.steam
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
@@ -24,7 +24,7 @@
     <Compile Include="$(Package)/Runtime/Unity/**/*.cs;$(Package)/Editor/**/*.cs;$(Package)/Samples~/**/*.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(Steam)' == '1'">
-    <Compile Include="$(Package)/Runtime/Steam/**/*.cs" />
-    <Reference Include="Facepunch.Steamworks.Win64"><HintPath>../../plugins/Facepunch.Steamworks/Facepunch.Steamworks.Win64.dll</HintPath></Reference>
+    <Compile Include="../../unity/com.anj.easycoop.steam/Runtime/*.cs" />
+    <Reference Include="Facepunch.Steamworks.Win64"><HintPath>../../unity/com.anj.easycoop.steam/Plugins/Facepunch.Steamworks/Facepunch.Steamworks.Win64.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

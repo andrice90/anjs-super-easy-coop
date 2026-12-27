@@ -24,7 +24,7 @@ namespace EasyCoop.Steam
         ulong pendingJoin;
         int attempt; // counts hosts, joins and leaves, so a slow answer from Steam to an old one is dropped
         float nextScan, nextSearch;
-        bool searching, hosting;
+        bool searching, hosting, startedSteam;
         string published = "";
 
         public string Name => "STEAM";
@@ -48,7 +48,11 @@ namespace EasyCoop.Steam
         {
             try
             {
-                SteamClient.Init(Coop.Config.SteamAppId, asyncCallbacks: false); // Tick runs the callbacks, on the main thread
+                if (!SteamClient.IsValid) // a game that had Steam already keeps its own start, callbacks and shutdown
+                {
+                    SteamClient.Init(Coop.Config.SteamAppId, asyncCallbacks: false); // Tick runs the callbacks, on the main thread
+                    startedSteam = true;
+                }
                 Ready = SteamClient.IsValid;
                 SteamNetworkingUtils.InitRelayNetworkAccess();
             }
@@ -81,13 +85,13 @@ namespace EasyCoop.Steam
             if (Coop.Available) Coop.Session.LeaveOnline();
             Leave();
             Ready = false;
-            SteamClient.Shutdown();
+            if (startedSteam) SteamClient.Shutdown();
         }
 
         public void Tick()
         {
             if (!Ready) return;
-            SteamClient.RunCallbacks();
+            if (startedSteam) SteamClient.RunCallbacks();
             if (pendingJoin != 0) { ulong id = pendingJoin; pendingJoin = 0; Join(id); }
             if (!hosting || !lobby.HasValue) return;
             var s = Coop.Session;

@@ -3,6 +3,5 @@
   "rootNamespace": "EasyCoop.Steam",
   "references": ["EasyCoop.Core", "EasyCoop.Unity"],
   "includePlatforms": ["Editor", "LinuxStandalone64", "macOSStandalone", "WindowsStandalone32", "WindowsStandalone64"],
-  "defineConstraints": ["EASYCOOP_STEAM"],
   "autoReferenced": true
 }

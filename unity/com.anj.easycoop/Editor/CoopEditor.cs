@@ -100,7 +100,7 @@ namespace EasyCoop.EditorTools
                 foreach (var p in list.prefabs)
                     if (p != null && p.animatorParameters.Count > CoopThing.MaxExtras) problems.Add(p.name + " sends more than " + CoopThing.MaxExtras + " animator parameters.");
 #if !EASYCOOP_STEAM
-            if (config.Steam) problems.Add("Steam is on in the config but EASYCOOP_STEAM isn't defined for this platform (Player Settings, Scripting Define Symbols).");
+            if (config.Steam) problems.Add("Steam is on in the config but the package com.anj.easycoop.steam isn't in the project. Run tools/coop.py install again.");
 #endif
             return problems;
         }
