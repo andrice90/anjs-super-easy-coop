@@ -25,6 +25,10 @@ namespace EasyCoop
         public string View = "shared";
         /// <summary>"revive", "respawn", "shared" (one health pool) or "out" (until the next round).</summary>
         public string Death = "revive";
+        /// <summary>For "revive": how long a friend has to stay, how long the one who's down can wait, and the share of health they get up with.</summary>
+        public double ReviveSeconds = 3, BleedOutSeconds = 30, ReviveHealth = 0.5;
+        /// <summary>For "respawn".</summary>
+        public double RespawnSeconds = 5;
         public bool DropIn = true;
         /// <summary>A bot plays for someone who dropped out, once AwaySeconds are up.</summary>
         public bool BotsFillAway = true;
@@ -89,6 +93,10 @@ namespace EasyCoop
             c.Sync = OneOf(j, "sync", c.Sync, "realtime", "turns");
             c.View = OneOf(j, "view", c.View, "shared", "split");
             c.Death = OneOf(j, "death", c.Death, "revive", "respawn", "shared", "out");
+            c.ReviveSeconds = Math.Max(0.1, j.Get("reviveSeconds").Num(c.ReviveSeconds));
+            c.BleedOutSeconds = Math.Max(1, j.Get("bleedOutSeconds").Num(c.BleedOutSeconds));
+            c.ReviveHealth = Math.Max(0, Math.Min(1, j.Get("reviveHealth").Num(c.ReviveHealth)));
+            c.RespawnSeconds = Math.Max(0, j.Get("respawnSeconds").Num(c.RespawnSeconds));
             c.DropIn = j.Get("dropIn").Bool(c.DropIn);
             c.BotsFillAway = j.Get("botsFillAway").Bool(c.BotsFillAway);
             c.AwaySeconds = Math.Max(0, j.Get("awaySeconds").Num(c.AwaySeconds));

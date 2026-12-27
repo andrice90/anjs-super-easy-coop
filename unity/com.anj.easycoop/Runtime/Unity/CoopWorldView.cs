@@ -16,7 +16,9 @@ namespace EasyCoop
         Dictionary<string, CoopEntity> prefabs;
         bool held = true;
 
-        public IReadOnlyList<CoopEntity> All => all;
+        CoopEntity[] copy;
+        /// <summary>A copy, made again only when something came or went: asking for a hit in a loop may take a thing away.</summary>
+        public IReadOnlyList<CoopEntity> All => copy ?? (copy = all.ToArray());
 
         internal CoopWorldView(CoopManager manager)
         {
@@ -34,7 +36,7 @@ namespace EasyCoop
         internal void Bind()
         {
             held = false;
-            all.RemoveAll(e => e == null);
+            Tidy();
             foreach (string key in new List<string>(placed.Keys))
             {
                 var p = placed[key];
@@ -114,6 +116,7 @@ namespace EasyCoop
             e.Attach(t);
             if (!t.Mine && e.syncTransform) e.SnapTo(t.Pose);
             all.Add(e);
+            copy = null;
             e.RaiseSpawned();
         }
 
@@ -123,6 +126,7 @@ namespace EasyCoop
             t.Tag = null;
             if (e == null) return;
             all.Remove(e);
+            copy = null;
             if (t.Kind.StartsWith(ScenePrefix, System.StringComparison.Ordinal))
             {
                 e.gameObject.SetActive(false);
@@ -134,10 +138,11 @@ namespace EasyCoop
         internal void Clear()
         {
             held = true;
-            all.RemoveAll(e => e == null);
+            Tidy();
         }
 
-        internal void Update() => all.RemoveAll(e => e == null);
+        internal void Update() => Tidy();
+        void Tidy() { if (all.RemoveAll(e => e == null) > 0) copy = null; }
 
         public CoopEntity EntityOf(CoopThing t) => t.Tag as CoopEntity;
 

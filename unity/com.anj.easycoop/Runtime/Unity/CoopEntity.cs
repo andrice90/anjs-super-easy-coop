@@ -53,6 +53,7 @@ namespace EasyCoop
         bool wasKinematic, wasMine;
         RigidbodyType2D wasType;
         readonly Dictionary<Behaviour, bool> wasEnabled = new Dictionary<Behaviour, bool>();
+        readonly HashSet<Behaviour> stopped = new HashSet<Behaviour>();
 
         // ---------- For the game ----------
 
@@ -107,10 +108,26 @@ namespace EasyCoop
         /// <summary>A scene object between games: on hold, and not known to the session.</summary>
         internal void Detach() => Thing = null;
 
+        /// <summary>
+        /// Stop a script for a while (they're down, stunned, in a menu). Use this in place of enabled for anything in ownerOnly, or
+        /// it's switched back on when its player drops out and the host takes over.
+        /// </summary>
+        public void Stop(Behaviour script, bool stop)
+        {
+            if (script == null) return;
+            if (stop) stopped.Add(script); else stopped.Remove(script);
+            Settle(script);
+        }
+
+        void Settle(Behaviour b)
+        {
+            if (b != null) b.enabled = !stopped.Contains(b) && (!ownerOnly.Contains(b) || (IsMine && (!wasEnabled.TryGetValue(b, out bool on) || on)));
+        }
+
         void ApplyOwner()
         {
             wasMine = Thing.Mine;
-            foreach (var b in ownerOnly) if (b != null) b.enabled = wasMine && (!wasEnabled.TryGetValue(b, out bool on) || on);
+            foreach (var b in ownerOnly) Settle(b);
             // Followers are placed, not simulated: physics and the character controller would fight that.
             if (syncTransform && body != null) body.isKinematic = !wasMine || wasKinematic;
             if (syncTransform && body2D != null) body2D.bodyType = wasMine ? wasType : RigidbodyType2D.Kinematic;

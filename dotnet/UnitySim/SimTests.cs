@@ -72,7 +72,7 @@ static class SimTests
         Resources.All["EasyCoop/config"] = new TextAsset { text = "{" + config + "}" };
         Engine.Boot("Title");
         var hero = Prefab("Hero", typeof(Walker), typeof(CoopHealth));
-        hero.GetComponent<CoopHealth>().stopWhenDown = new Behaviour[0];
+        hero.GetComponent<CoopHealth>().stopWhenDown = new Behaviour[] { hero.GetComponent<Walker>() };
         Coop.Manager.View.AddPrefab(hero);
         Coop.Manager.View.AddPrefab(Prefab("Bullet"));
         Frames(2);
@@ -218,6 +218,52 @@ static class SimTests
         Click("PLAY HERE");
     }
 
+    public static void SoloHasEveryDevice()
+    {
+        Play(Four + ",\"menu\":\"button\"");
+        var pad = Pad();
+        for (int round = 0; round < 2; round++)
+        {
+            Check(Coop.PlaySolo(), "starts");
+            Until(() => Coop.Entities.Count == 3, "in");
+            var me = Coop.PlayerOf(Coop.Players.First());
+            Same(0f, me.transform.position.x, "always from the first place");
+            foreach (var press in new Action<bool>[] { on => Hold(Keyboard.current.rightArrowKey, on), on => Hold(Keyboard.current.dKey, on), on => pad.leftStick.Value = new Vector2(on ? 1 : 0, 0) })
+            {
+                float x = me.transform.position.x;
+                press(true); Seconds(0.5); press(false); Frames(2);
+                Check(me.transform.position.x > x + 2, "arrows, WASD and a pad all move the one player");
+            }
+            pad.buttonSouth.Tap(); Seconds(0.2);
+            Same(1, Coop.PlayerCount, "a pad's A doesn't bring in a second");
+            Coop.Session.ReturnToLobby();
+            Seconds(0.5);
+        }
+    }
+
+    static void Hold(UnityEngine.InputSystem.Controls.ButtonControl b, bool on) { if (on) b.Press(); else b.Release(); }
+
+    public static void ClosingTheMenuIsNotForTheTitle()
+    {
+        Play(Four + ",\"menu\":\"button\"");
+        Check(!CoopMenu.InCharge, "the title has the keys");
+        CoopMenu.Show();
+        Click("BACK");
+        Check(!CoopMenu.Open && CoopMenu.InCharge, "gone, but this press was still ours");
+        Frames(2);
+        Check(!CoopMenu.InCharge, "the title again");
+    }
+
+    public static void HitsInALoop()
+    {
+        Play(Four);
+        Coop.PlaySolo();
+        Until(() => Coop.Entities.Count == 3, "in");
+        for (int i = 0; i < 5; i++) Coop.Spawn("Bullet", default, Quaternion.identity).Asked += (what, v, peer) => Coop.Despawn(Coop.Entities.First(e => e.Thing.Kind == "Bullet"));
+        foreach (var e in Coop.Entities) if (e.Thing.Kind == "Bullet") e.Ask("hit");
+        Same(3, Coop.Entities.Count, "all shot, and the loop didn't trip over it");
+    }
+
     public static void EndAndPlayAgain()
     {
         Play(Four);
@@ -351,9 +397,12 @@ static class SimTests
         theirs.Ask("hurt", 30);
         UntilBoth(net, other, () => asked == 5 && theirs.Num("hp") == 70, "asked, and the health came back");
 
-        // They vanish: a host hero again after their seat goes to a bot or leaves.
+        // They go down and vanish. The host runs their hero now, and it stays down.
+        theirs.Ask("hurt", 500);
+        UntilBoth(net, other, () => !here.GetComponent<CoopHealth>().IsUp, "down");
         other.LeaveOnline();
         UntilBoth(net, other, () => here == null || here.IsMine, "their hero isn't left hanging", 5);
+        Check(here != null && !here.GetComponent<Walker>().enabled, "a body that's down doesn't walk");
     }
 
     public static void JoinAnother()

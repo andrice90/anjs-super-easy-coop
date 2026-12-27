@@ -142,7 +142,7 @@ namespace EasyCoop
         void GetUp(int seat, Member m, double share)
         {
             m.Life = PartyLife.Up;
-            m.Health = Math.Max(1, m.Max * share);
+            m.Health = Math.Min(m.Max, Math.Max(1, Math.Ceiling(m.Max * share))); // whole hearts
             m.DownFor = m.Revive = 0;
             GotUp?.Invoke(seat);
             HealthChanged?.Invoke(seat, HealthOf(seat), MaxOf(seat));

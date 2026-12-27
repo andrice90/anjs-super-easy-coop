@@ -28,6 +28,7 @@ namespace EasyCoop
             int.TryParse(After("-coop-autostart"), out startAt);
             if (error.Length > 0) Debug.LogError("[Co-op] " + error);
             enabled = on;
+            if (on) CoopMenu.Open = true; // as if someone had come in by the menu
         }
 
         void Update()

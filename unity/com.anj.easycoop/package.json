@@ -4,7 +4,14 @@
   "displayName": "ANJ's Super Easy Co-op",
   "description": "Couch (controllers and phones), LAN and Steam co-op behind one API: seats, input, spawning, sync, lobby and menus.",
   "unity": "2021.3",
-  "dependencies": { "com.unity.inputsystem": "1.4.4" },
+  "dependencies": {
+    "com.unity.inputsystem": "1.4.4",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0"
+  },
   "samples": [
     { "displayName": "Real-time: Orb Rush", "description": "A shared-screen action game built in code: open an empty scene and press Play.", "path": "Samples~/RealtimeOrbRush" },
     { "displayName": "Turn-based: Dice", "description": "Host-ordered moves, and phones with their own hand of dice.", "path": "Samples~/TurnBasedDice" }

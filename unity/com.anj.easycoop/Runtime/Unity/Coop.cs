@@ -82,7 +82,11 @@ namespace EasyCoop
         /// <summary>Host only: take the party to another scene, in place of SceneManager.LoadScene.</summary>
         public static void LoadScene(string scene) => Manager.LoadScene(scene);
 
+        /// <summary>Everything shared there is now. The list doesn't change while you go through it.</summary>
         public static IReadOnlyList<CoopEntity> Entities => Manager.View.All;
+
+        /// <summary>Shake the pad or phone of a player at this PC. Nothing happens for anyone else's.</summary>
+        public static void Rumble(Seat seat, float strength = 0.5f, float seconds = 0.15f) => Manager.Devices.Rumble(seat, strength, seconds);
 
         /// <summary>A player's character on this PC, null if they have none.</summary>
         public static CoopEntity PlayerOf(Seat s) => Manager.View.PlayerOf(s);
@@ -106,9 +110,12 @@ namespace EasyCoop
 
         // ---------- Starting, for a menu of your own (CoopMenu.Enabled = false) ----------
 
-        /// <summary>One player on the keyboard (or the first pad), straight into the game.</summary>
+        /// <summary>One player with every device at this PC (both sides of the keyboard, any pad), straight into the game.</summary>
         public static bool PlaySolo()
         {
+            if (!IsHost || Session.IsOnline || Session.Phase != CoopPhase.Lobby) return false;
+            foreach (var other in new List<Seat>(Session.Seats.All)) if (other.DeviceKey != LocalDevices.KeyboardKey) Session.Leave(other);
+            Manager.Devices.OnePlayer = true;
             var s = Session.Join(SeatSource.Keyboard, LocalDevices.KeyboardKey);
             Session.SetReady(s, true);
             return Session.StartGame();

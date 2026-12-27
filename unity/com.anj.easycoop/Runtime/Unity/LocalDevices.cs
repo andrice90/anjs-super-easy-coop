@@ -26,6 +26,10 @@ namespace EasyCoop
         /// <summary>This frame's presses for menus, one entry per device that pressed something.</summary>
         public readonly List<MenuPress> Presses = new List<MenuPress>();
 
+        /// <summary>A solo game: whatever's picked up is the one player's, as in any single-player game.</summary>
+        public bool OnePlayer { get; internal set; }
+        CoopInput together;
+
         readonly CoopManager manager;
         readonly Dictionary<string, Vector2Int> leaning = new Dictionary<string, Vector2Int>();
 
@@ -53,19 +57,35 @@ namespace EasyCoop
         internal void Read()
         {
             Presses.Clear();
+            together = default;
             var k = Keyboard.current;
             if (k != null)
             {
                 Take(KeyboardKey, First(k, Mouse.current), k.spaceKey.wasPressedThisFrame, k.backspaceKey.wasPressedThisFrame, k.enterKey.wasPressedThisFrame);
-                if (TwoKeyboards) Take(SecondKeyboardKey, Second(k), k.rightCtrlKey.wasPressedThisFrame, false, k.numpadEnterKey.wasPressedThisFrame);
+                if (TwoKeyboards || OnePlayer) Take(SecondKeyboardKey, Second(k), k.rightCtrlKey.wasPressedThisFrame, false, k.numpadEnterKey.wasPressedThisFrame);
             }
             foreach (var pad in Gamepad.all)
                 Take(KeyOf(pad), Pad(pad), pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame, pad.startButton.wasPressedThisFrame);
+            var one = OnePlayer ? manager.Session.LocalSeat(KeyboardKey) : null;
+            if (one == null) return;
+            if (together.AimX == 0f && together.AimY == 0f) AimByMouse(one, ref together);
+            one.Controls.Feed(together);
+        }
+
+        static void Add(ref CoopInput to, in CoopInput i)
+        {
+            if (i.MoveX != 0f || i.MoveY != 0f) { to.MoveX = i.MoveX; to.MoveY = i.MoveY; }
+            if (i.AimX != 0f || i.AimY != 0f) { to.AimX = i.AimX; to.AimY = i.AimY; }
+            to.LookX += i.LookX;
+            to.LookY += i.LookY;
+            to.Held |= i.Held;
+            to.Pressed |= i.Pressed;
         }
 
         void Take(string key, CoopInput input, bool confirm, bool back, bool start)
         {
-            var seat = manager.Session.LocalSeat(key);
+            var seat = OnePlayer ? null : manager.Session.LocalSeat(key);
+            if (OnePlayer) Add(ref together, input);
             if (seat != null)
             {
                 if (key == KeyboardKey) AimByMouse(seat, ref input);
@@ -91,6 +111,7 @@ namespace EasyCoop
             Put(ref i, CoopButton.B, k.eKey);
             Put(ref i, CoopButton.Y, k.fKey);
             Put(ref i, CoopButton.L, k.qKey);
+            Put(ref i, CoopButton.X, k.leftCtrlKey);
             Put(ref i, CoopButton.L2, k.leftShiftKey);
             Put(ref i, CoopButton.Start, k.enterKey);
             Put(ref i, CoopButton.Select, k.tabKey);
@@ -98,8 +119,11 @@ namespace EasyCoop
             var delta = m.delta.ReadValue();
             i.LookX = delta.x;
             i.LookY = delta.y;
-            Put(ref i, CoopButton.X, m.leftButton);
-            Put(ref i, CoopButton.R2, m.leftButton);
+            if (m.leftButton.isPressed || m.leftButton.wasPressedThisFrame)
+            {
+                Put(ref i, CoopButton.X, m.leftButton);
+                Put(ref i, CoopButton.R2, m.leftButton);
+            }
             Put(ref i, CoopButton.R, m.rightButton);
             return i;
         }
@@ -170,7 +194,7 @@ namespace EasyCoop
         {
             if (seat.Source == SeatSource.Phone) { manager.Session.Couch?.Buzz(seat, Mathf.RoundToInt(seconds * 1000f)); return; }
             foreach (var pad in Gamepad.all)
-                if (manager.Session.LocalSeat(KeyOf(pad)) == seat) manager.StartCoroutine(RumblePad(pad, strength, seconds));
+                if (OnePlayer ? pad == Gamepad.current : manager.Session.LocalSeat(KeyOf(pad)) == seat) manager.StartCoroutine(RumblePad(pad, strength, seconds));
         }
 
         static System.Collections.IEnumerator RumblePad(Gamepad pad, float strength, float seconds)

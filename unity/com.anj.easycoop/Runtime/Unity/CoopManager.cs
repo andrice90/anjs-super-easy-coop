@@ -106,7 +106,8 @@ namespace EasyCoop
             Party = null;
             if (Session.IsHost)
             {
-                Party = new PartyRules(Session.Config.Death);
+                var c = Session.Config;
+                Party = new PartyRules(c.Death) { ReviveSeconds = c.ReviveSeconds, BleedOutSeconds = c.BleedOutSeconds, RespawnSeconds = c.RespawnSeconds, ReviveHealth = c.ReviveHealth };
                 Party.PartyWiped += () => { if (!Coop.RaiseWiped()) Session.EndGame("GAME OVER"); };
             }
             StartCoroutine(LoadGame(Session.Config.GameScene, "game " + Session.GameNumber));
@@ -144,6 +145,7 @@ namespace EasyCoop
             View.Hold(); // what the host spawns meanwhile is made once there's a scene for it
             if (scene.Length > 0) yield return SceneManager.LoadSceneAsync(scene);
             else yield return null;
+            CoopSpawnPoint.StartOver();
             View.Bind();
             Session.Arrive(gate);
             if (Session.IsHost)
@@ -182,6 +184,7 @@ namespace EasyCoop
             waiting.Clear();
             Party = null;
             View.Clear();
+            Devices.OnePlayer = false;
             string scene = Session.Config.LobbyScene;
             if (scene.Length > 0) SceneManager.LoadSceneAsync(scene);
             Coop.RaiseLobby();

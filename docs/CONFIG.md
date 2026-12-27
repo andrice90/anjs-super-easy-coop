@@ -17,6 +17,8 @@ First-time setup writes one JSON file: `Assets/Resources/EasyCoop/config.json` i
 | `sync` | `realtime` | `realtime`: things move by themselves. `turns`: the game is a stream of moves (docs/TURN_BASED.md) |
 | `view` | `shared` | `shared`: one camera frames everyone at this PC. `split`: a view each. The game's camera has to have the matching component |
 | `death` | `revive` | `revive`: a friend stands close to help you up. `respawn`: back after a while. `shared`: one health pool for all. `out`: out until the next round. A single player has nobody to help them, so with `revive` they are out at once. In all of them the game is lost when nobody's left |
+| `reviveSeconds`, `bleedOutSeconds`, `reviveHealth` | 3, 30, 0.5 | For `revive`: how long a friend has to stay, how long the one who's down can wait, and the share of health they get up with (rounded up to whole points). How close the friend has to be is on `CoopHealth` |
+| `respawnSeconds` | 5 | For `respawn` |
 | `dropIn` | true | Join a running game |
 | `botsFillAway` | true | A bot plays for someone who dropped out, once `awaySeconds` are up |
 | `awaySeconds` | 25 | How long a seat waits for its player |
@@ -40,7 +42,7 @@ First-time setup writes one JSON file: `Assets/Resources/EasyCoop/config.json` i
 | Look | | mouse movement | | right thumb (`pad`) |
 | A | A / cross | Space | right Ctrl | its button |
 | B | B / circle | E | right Shift | its button |
-| X | X / square | left mouse (web: Q) | / | its button |
+| X | X / square | left mouse, left Ctrl (web: Q) | / | its button |
 | Y | Y / triangle | F | . | its button |
 | L, R | shoulders | Q, right mouse (Unity) | | its button |
 | L2, R2 | triggers | left Shift, left mouse (Unity) | R2: / (Unity) | its button |

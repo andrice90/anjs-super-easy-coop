@@ -40,9 +40,14 @@ namespace EasyCoop
         static CoopSession Session => Coop.Session;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Enabled = Open = true; }
+        static void ResetStatics() { Enabled = Open = true; closedAt = -10; }
 
-        /// <summary>With "menu": "button", a game started from the game's own title screen has its own pause and end screens too.</summary>
+        /// <summary>
+        /// The kit's menu has the screen and the keys: its first page, lobby, pause and end. The game's own title, pause and end
+        /// screens do nothing while it's true. With "menu": "button" that's from Show() until BACK, and never in a PlaySolo game.
+        /// </summary>
+        public static bool InCharge => Ours || (Enabled && Coop.Available && Time.frameCount <= closedAt + 1); // the key that closed it isn't also for the title
+        static int closedAt = -10;
         static bool Ours => Enabled && Coop.Available && (Coop.Config.Menu != "button" || Open);
         bool Showing => Ours && (Session.Phase == CoopPhase.Playing ? pauseMenu || Session.Paused : Session.Phase == CoopPhase.Ended || Open);
 
@@ -90,7 +95,7 @@ namespace EasyCoop
                         Add("HOST ON THIS NETWORK", () => { if (Coop.HostLan(out string error)) OpenHere(); else Coop.Manager.Notice = error; });
                         Add("GAMES ON THIS NETWORK", () => { Coop.Manager.ListenForLan(true); Go(Page.Lan); });
                     }
-                    if (Coop.Config.Menu == "button") Add("BACK", () => Open = false);
+                    if (Coop.Config.Menu == "button") Add("BACK", () => { Open = false; closedAt = Time.frameCount; });
                     break;
                 case Page.Lan:
                     if (Coop.Manager.LanGames != null)
@@ -180,7 +185,8 @@ namespace EasyCoop
                 bool menuKey = escape;
                 foreach (var p in Coop.Manager.Devices.Presses) menuKey |= p.Start && p.Device.StartsWith("pad");
                 if (menuKey) { pauseMenu = !pauseMenu; focus = 0; if (!pauseMenu) Session.SetPaused(false); }
-                foreach (var p in Coop.Manager.Devices.Presses) if (p.Confirm && !Showing) DropIn(p.Device);
+                if (!Coop.Manager.Devices.OnePlayer)
+                    foreach (var p in Coop.Manager.Devices.Presses) if (p.Confirm && !Showing) DropIn(p.Device);
             }
             if (!Showing) return;
             Build();

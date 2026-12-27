@@ -137,7 +137,8 @@ def detect(root, engine):
             data = json.loads(read(package))
             deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
         info["framework"] = [d for d in ("three", "phaser", "pixi.js", "babylonjs", "@babylonjs/core", "react", "vite", "webpack", "kaboom", "excalibur") if d in deps]
-    info["kind_guess"] = "greenfield" if lines < 300 else "retrofit"
+    started = lines >= 60 if engine != "unity" else lines >= 300 or bool(set(info["scenes_in_build"]) - {"SampleScene"} and files)
+    info["kind_guess"] = "a game that's there already (retrofit)" if started else "new (greenfield)"
     config = config_path(root, engine)
     info["kit_installed"] = config.exists()
     info["config"] = str(config)
@@ -250,7 +251,7 @@ def config_path(root, engine):
 BUTTONS = ["A", "B", "X", "Y", "L", "R", "L2", "R2", "Start", "Select", "Up", "Down", "Left", "Right"]
 CHOICES = {"sync": ["realtime", "turns"], "view": ["shared", "split"], "death": ["revive", "respawn", "shared", "out"], "menu": ["auto", "button", "off"]}
 LAYOUTS = ["stick", "twinstick", "pad", "choices"]
-KEYS = {"gameId", "title", "protocol", "maxPlayers", "minPlayers", "modes", "steamAppId", "sync", "view", "death", "dropIn", "botsFillAway", "awaySeconds", "phone",
+KEYS = {"gameId", "title", "protocol", "maxPlayers", "minPlayers", "modes", "steamAppId", "sync", "view", "death", "reviveSeconds", "bleedOutSeconds", "reviveHealth", "respawnSeconds", "dropIn", "botsFillAway", "awaySeconds", "phone",
         "characters", "repeatCharacters", "emotes", "playerPrefab", "menu", "scenes", "scaling"}
 
 

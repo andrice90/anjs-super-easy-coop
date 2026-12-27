@@ -17,7 +17,7 @@ The game is the project the user is working in, or the one they name. Never chan
 python KIT/tools/coop.py detect <project>
 ```
 
-Read the result, then look at the game for a few minutes: its README, notes for agents, main scenes and the player's own script. You need to know what the player does, who hurts them, how a game starts and ends, and whether it's played in turns.
+Read the result, then look at the game for a few minutes: its README, notes for agents, main scenes and the player's own script. `kind_guess` is only a guess from the size: a game that can be played from start to end is a retrofit, however small. You need to know what the player does, who hurts them, how a game starts and ends, and whether it's played in turns.
 
 If `kit_installed` is true, the user wants a change or an update: read the config, do what they asked, skip the questions they've answered before.
 
@@ -36,11 +36,11 @@ Ask all of these in **one** round, with AskUserQuestion if you have it. Put your
 
 If you can't ask, or the user said to just do it, take 4 players, every kind the engine supports, the view that suits the game, and helping each other up. Say so in the report.
 
-**Everything else is yours to decide.** Buttons, scaling, spawn places, characters: choose what fits the game and list it at the end. Come back to the user only for something that can't be undone or costs money.
+**Everything else is yours to decide.** Buttons, scaling, spawn places, characters, whether a door waits for everyone, one key for all or one each, health between levels: choose what fits the game (nearest to how it plays alone) and list it at the end. Come back to the user only for something that can't be undone or costs money.
 
 ## 2. Set up
 
-Work on a branch, or make a commit first, by the project's own rules, so the user can go back.
+Work on a branch, or make a commit first, by the project's own rules, so the user can go back. If the project's notes don't say otherwise, leave the finished work uncommitted on that branch for the user to look at.
 
 ```bash
 python KIT/tools/coop.py config <project> --players 4 --modes phones,controllers,lan,steam --view shared --death revive --title "..." --layout stick --buttons "A=JUMP,X=ATTACK"

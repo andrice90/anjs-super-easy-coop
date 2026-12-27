@@ -11,9 +11,13 @@ namespace EasyCoop
         static int next;
 
         void OnEnable() => points.Add(this);
-        void OnDisable() { points.Remove(this); if (points.Count == 0) next = 0; }
+        void OnDisable() => points.Remove(this);
 
-        internal static void Next(out Vector3 at, out Quaternion turned)
+        /// <summary>A new game or level: the first player gets the first place again.</summary>
+        internal static void StartOver() => next = 0;
+
+        /// <summary>The next place, for a game that spawns its players itself.</summary>
+        public static void Next(out Vector3 at, out Quaternion turned)
         {
             points.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             int n = next++;

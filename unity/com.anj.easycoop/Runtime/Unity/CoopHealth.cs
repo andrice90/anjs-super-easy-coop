@@ -91,7 +91,7 @@ namespace EasyCoop
         {
             if (value == "hp") HealthChanged?.Invoke((float)now, Max);
             if (value != "life") return;
-            foreach (var b in stopWhenDown) if (b != null) b.enabled = IsUp && (entity.IsMine || !entity.ownerOnly.Contains(b));
+            foreach (var b in stopWhenDown) entity.Stop(b, !IsUp);
             LifeChanged?.Invoke(Life);
         }
 

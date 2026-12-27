@@ -43,7 +43,7 @@ namespace UnityEngine.InputSystem
         public event Action<char> onTextInput { add { } remove { } }
         public KeyControl this[Key k] => null;
         public static Keyboard current => null;
-        public KeyControl wKey, aKey, sKey, dKey, eKey, fKey, qKey, spaceKey, leftShiftKey, rightShiftKey, rightCtrlKey, enterKey, numpadEnterKey, tabKey, escapeKey, backspaceKey;
+        public KeyControl wKey, aKey, sKey, dKey, eKey, fKey, qKey, spaceKey, leftShiftKey, leftCtrlKey, rightShiftKey, rightCtrlKey, enterKey, numpadEnterKey, tabKey, escapeKey, backspaceKey;
         public KeyControl leftArrowKey, rightArrowKey, upArrowKey, downArrowKey, slashKey, periodKey;
     }
 
@@ -56,6 +56,7 @@ namespace UnityEngine.InputSystem
     public class Gamepad : InputDevice
     {
         public static ReadOnlyArray<Gamepad> all => default;
+        public static Gamepad current => null;
         public StickControl leftStick, rightStick;
         public DpadControl dpad;
         public ButtonControl buttonSouth, buttonEast, buttonWest, buttonNorth, leftShoulder, rightShoulder, leftTrigger, rightTrigger, startButton, selectButton;

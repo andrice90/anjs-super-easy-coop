@@ -15,7 +15,7 @@ namespace EasyCoop.EditorTools
 
         static CoopEditor()
         {
-            EditorApplication.playModeStateChanged += change => { if (change == PlayModeStateChange.ExitingEditMode && File.Exists(ConfigAsset)) CollectPrefabs(); };
+            EditorApplication.playModeStateChanged += change => { if (change == PlayModeStateChange.ExitingEditMode && File.Exists(ConfigAsset) && !File.Exists(PrefabAsset)) CollectPrefabs(); };
         }
 
         public int callbackOrder => 0;
@@ -37,20 +37,17 @@ namespace EasyCoop.EditorTools
             if (config.Steam && desktop) File.WriteAllText(Path.Combine(Path.GetDirectoryName(report.summary.outputPath), "steam_appid.txt"), config.SteamAppId.ToString());
         }
 
+        /// <summary>Look through every prefab in the project. After that the watcher below keeps the list right as prefabs change.</summary>
         [MenuItem("Easy Co-op/Collect Prefabs")]
         public static void CollectPrefabs()
         {
-            var found = new List<CoopEntity>();
-            var names = new Dictionary<string, string>();
-            foreach (string guid in AssetDatabase.FindAssets("t:Prefab"))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab == null || !prefab.TryGetComponent<CoopEntity>(out var entity)) continue;
-                if (names.TryGetValue(prefab.name, out string other)) { Debug.LogError($"[Co-op] Two shared prefabs are named {prefab.name}: {other} and {path}. Rename one."); continue; }
-                names[prefab.name] = path;
-                found.Add(entity);
-            }
+            var paths = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab")) paths.Add(AssetDatabase.GUIDToAssetPath(guid));
+            Share(paths, true);
+        }
+
+        static void Share(IEnumerable<string> paths, bool all)
+        {
             var list = AssetDatabase.LoadAssetAtPath<CoopPrefabs>(PrefabAsset);
             if (list == null)
             {
@@ -58,12 +55,41 @@ namespace EasyCoop.EditorTools
                 list = ScriptableObject.CreateInstance<CoopPrefabs>();
                 AssetDatabase.CreateAsset(list, PrefabAsset);
             }
-            bool same = list.prefabs.Count == found.Count;
-            for (int i = 0; same && i < found.Count; i++) same = list.prefabs[i] == found[i];
+            var now = all ? new List<CoopEntity>() : list.prefabs.FindAll(p => p != null);
+            foreach (string path in paths)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab != null && prefab.TryGetComponent<CoopEntity>(out var entity) && !now.Contains(entity)) now.Add(entity);
+            }
+            var names = new HashSet<string>();
+            foreach (var p in now) if (!names.Add(p.name)) Debug.LogError($"[Co-op] Two shared prefabs are named {p.name}. Rename one.", p);
+            bool same = list.prefabs.Count == now.Count;
+            for (int i = 0; same && i < now.Count; i++) same = list.prefabs[i] == now[i];
             if (same) return;
-            list.prefabs = found;
+            list.prefabs = now;
             EditorUtility.SetDirty(list);
             AssetDatabase.SaveAssets();
+        }
+
+        sealed class PrefabWatcher : AssetPostprocessor
+        {
+            static readonly HashSet<string> changed = new HashSet<string>();
+
+            static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+            {
+                if (!File.Exists(ConfigAsset)) return;
+                bool any = false;
+                foreach (var paths in new[] { imported, moved, deleted })
+                    foreach (string path in paths) if (path.EndsWith(".prefab")) { changed.Add(path); any = true; }
+                if (!any) return;
+                EditorApplication.delayCall += () => // assets can't be saved in the middle of an import
+                {
+                    if (changed.Count == 0) return;
+                    var paths = new List<string>(changed);
+                    changed.Clear();
+                    if (File.Exists(PrefabAsset)) Share(paths, false); else CollectPrefabs();
+                };
+            }
         }
 
         [MenuItem("Easy Co-op/Check Project")]

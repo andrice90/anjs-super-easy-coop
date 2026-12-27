@@ -378,7 +378,13 @@ namespace UnityEngine
         static object Turn(object v, GameObject from, GameObject to)
         {
             if (v is Component c && c.gameObject == from) return to.Parts[from.Parts.IndexOf(c)];
-            if (v is IList l && !(v is Array))
+            if (v is Array a && a.Rank == 1)
+            {
+                var copy = Array.CreateInstance(a.GetType().GetElementType(), a.Length);
+                for (int i = 0; i < a.Length; i++) copy.SetValue(Turn(a.GetValue(i), from, to), i);
+                return copy;
+            }
+            if (v is IList l)
             {
                 var copy = (IList)Activator.CreateInstance(v.GetType());
                 foreach (var x in l) copy.Add(Turn(x, from, to));
@@ -555,7 +561,7 @@ namespace UnityEngine.InputSystem
         readonly ButtonControl[] digits = Enumerable.Range(0, 200).Select(_ => new ButtonControl()).ToArray();
         public ButtonControl this[Key k] => digits[(int)k];
         public ButtonControl wKey = new ButtonControl(), aKey = new ButtonControl(), sKey = new ButtonControl(), dKey = new ButtonControl(), eKey = new ButtonControl(), fKey = new ButtonControl(), qKey = new ButtonControl(),
-            spaceKey = new ButtonControl(), leftShiftKey = new ButtonControl(), rightShiftKey = new ButtonControl(), rightCtrlKey = new ButtonControl(), enterKey = new ButtonControl(), numpadEnterKey = new ButtonControl(),
+            spaceKey = new ButtonControl(), leftCtrlKey = new ButtonControl(), leftShiftKey = new ButtonControl(), rightShiftKey = new ButtonControl(), rightCtrlKey = new ButtonControl(), enterKey = new ButtonControl(), numpadEnterKey = new ButtonControl(),
             tabKey = new ButtonControl(), escapeKey = new ButtonControl(), backspaceKey = new ButtonControl(), leftArrowKey = new ButtonControl(), rightArrowKey = new ButtonControl(), upArrowKey = new ButtonControl(),
             downArrowKey = new ButtonControl(), slashKey = new ButtonControl(), periodKey = new ButtonControl();
     }
@@ -563,6 +569,7 @@ namespace UnityEngine.InputSystem
     public class Gamepad : InputDevice
     {
         public static readonly List<Gamepad> all = new List<Gamepad>();
+        public static Gamepad current => all.LastOrDefault();
         public InputControl<Vector2> leftStick = new InputControl<Vector2>(), rightStick = new InputControl<Vector2>();
         public DpadControl dpad = new DpadControl();
         public ButtonControl buttonSouth = new ButtonControl(), buttonEast = new ButtonControl(), buttonWest = new ButtonControl(), buttonNorth = new ButtonControl(), leftShoulder = new ButtonControl(), rightShoulder = new ButtonControl(),

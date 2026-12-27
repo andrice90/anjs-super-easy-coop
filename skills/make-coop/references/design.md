@@ -7,7 +7,7 @@ Go through this list for the game you have. Most points are an hour's work and m
 - **Nobody watches for long.** Someone who's down has to be saved, comes back, or the round is short. With `out`, bring everyone back at the next wave or room.
 - **Enemies spread out.** Each goes for the nearest player who's up, and looks again now and then. Not all for the first player.
 - **The camera leaves nobody behind.** One screen: it frames everyone. If a level goes one way, hold players at the edge or bring the last one along (`entity.Teleport`), rather than letting one run off.
-- **Doors and exits wait** for everyone who's up, or carry everyone through when one goes.
+- **Doors and exits wait** for everyone who's up, or carry everyone through when one goes. If they wait, show who's missing, count only those who are up, and go after some 20 seconds anyway: someone may have put their pad down.
 - **Pickups**: health and coins in arenas go to whoever's there, and score counts for all. Things that make a player stronger go to everyone, or there's one each. First come first served starts fights at home.
 - **Don't let players hurt each other** unless the game is about that. They also shouldn't block each other in narrow places: put them in a layer that doesn't collide with itself.
 
@@ -44,10 +44,11 @@ Go through this list for the game you have. Most points are an hour's work and m
 
 - A phone has no feel for where the buttons are. Give it at most four or five, big, and named after what they do.
 - Look at the big screen, not the phone: put only what's private or personal on it (own health, hand of cards, own choices).
-- Buzz for being hit, picking something up, "your turn".
+- Buzz for being hit, picking something up, "your turn": `Coop.Rumble(seat)`, which shakes pads too.
+- Numbers on the phone: `seat.View.Stat("HP", 3)` in Unity, on the PC that runs the couch.
 - Precise aiming is hard. Help: snap to enemies within some 15 degrees, or aim by itself and leave only the firing.
 
 ## People come and go
 
 - Joining takes one press, at any time, and gives a fair start: spawn next to a friend, with the usual kit, safe for a second or two.
-- Leaving never ends the game for the rest. The kit keeps the seat 25 seconds, then a bot plays. Give the bot something simple and useful to do (`Coop.Session.BotInput`), like following the nearest friend and hitting what's close.
+- Leaving never ends the game for the rest. The kit keeps the seat 25 seconds, then a bot plays. Give the bot something simple and useful to do (on the host: `Coop.Session.BotInput = seat => new CoopInput { MoveX = ..., MoveY = ... }`; for a tap put `CoopInput.Mask(CoopButton.A)` in `Pressed` for one frame only), like following the nearest friend and hitting what's close.
