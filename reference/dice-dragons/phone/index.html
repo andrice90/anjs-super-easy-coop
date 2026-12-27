@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1230">
+<!-- The page paints every colour itself: no automatic dark (or light) mode, iOS Safari included. -->
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="format-detection" content="telephone=no">
+<title>Dice Dragons</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="heroes/heroes.css">
+</head>
+<body>
+<!-- The phone controller for couch co-op. Protocol: docs/COOP_PROTOCOL.md. Screens are toggled by app.js. -->
+<main id="app">
+
+<section id="connecting" class="screen">
+  <p class="logo">DICE<br>DRAGONS</p>
+  <div class="die spin" aria-hidden="true"><span class="art" style="--col:4;--row:0"></span></div>
+  <p id="connectingText" class="big">CONNECTING...</p>
+</section>
+
+<form id="name" class="screen" hidden autocomplete="off">
+  <p class="logo">DICE<br>DRAGONS</p>
+  <div class="card">
+    <p class="section">YOUR NAME</p>
+    <input id="nameInput" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="NAME">
+    <button id="nameNext" class="btn go" type="submit" disabled>NEXT</button>
+  </div>
+</form>
+
+<section id="hero" class="screen scrolls" hidden>
+  <h1>PICK YOUR HERO</h1>
+  <div id="heroCards" class="heroCards"></div>
+  <p id="heroNote" class="note warn" hidden></p>
+</section>
+
+<form id="dress" class="screen" hidden autocomplete="off">
+  <h1>CUSTOMIZE YOUR HERO</h1>
+  <p id="dressHero" class="sub"></p>
+  <div id="stage" aria-label="Swipe or tap the sides to change the look"><div id="lookRow" class="lookRow"></div></div>
+  <div class="lookPick">
+    <button id="lookPrev" class="btn arrow" type="button" aria-label="Previous look">&lt;</button>
+    <div class="lookName"><p id="lookLabel"></p><p id="lookDots" class="dots"></p></div>
+    <button id="lookNext" class="btn arrow" type="button" aria-label="Next look">&gt;</button>
+  </div>
+  <p class="hint">THE TV SHOWS YOUR LOOK TOO</p>
+  <div class="dock">
+    <button id="dressDone" class="btn go" type="submit">DONE</button>
+    <button id="dressBack" class="link" type="button">CHANGE HERO</button>
+  </div>
+</form>
+
+<section id="lobby" class="screen scrolls" hidden>
+  <div class="topline"><p class="logo small">DICE DRAGONS</p><span class="dot"></span></div>
+  <h1 id="lobbyTitle">THE PARTY</h1>
+  <ul id="roster" class="roster"></ul>
+  <div id="botRow" class="row" hidden>
+    <button id="addBot" class="btn" type="button">ADD BOT</button>
+    <button id="removeBot" class="btn" type="button">REMOVE BOT</button>
+  </div>
+  <button class="btn gold tapBtn" type="button" hidden>TAP TO CONTINUE</button>
+  <button id="readyUp" class="btn go" type="button" hidden>I'M READY!</button>
+  <button id="start" class="btn gold" type="button" hidden>START THE RUN!</button>
+  <p id="lobbyNote" class="note"></p>
+  <button id="lobbyBack" class="btn go" type="button" hidden>BACK TO THE PAUSE MENU</button>
+  <div id="lobbySelf">
+    <div class="row">
+      <button id="changeHero" class="btn quiet" type="button">CHANGE HERO</button>
+      <button id="changeLook" class="btn quiet" type="button">CUSTOMIZE</button>
+    </div>
+    <button id="rename" class="link" type="button">CHANGE NAME</button>
+    <button id="leave" class="link" type="button">LEAVE THE GAME</button>
+  </div>
+</section>
+
+<!-- The dice tray. A grid: stacked on a phone held upright, two columns on its side. -->
+<section id="play" class="play" hidden>
+  <div class="top">
+    <div class="me"><span id="meSprite" class="sprite"></span><span id="meName"></span></div>
+    <div class="bar pool"><i id="poolFill"></i><span id="poolText"></span></div>
+    <span class="dot"></span>
+    <button class="pauseBtn" type="button" aria-label="Pause the game" hidden>II</button>
+    <button class="leaveBtn" type="button" aria-label="Leave the game" hidden>LEAVE</button>
+  </div>
+  <div id="enemies" class="enemies"></div>
+  <p id="busy" class="busy"></p>
+  <div class="score"><span id="points" class="points">0</span><span id="combo" class="combo"></span></div>
+  <div id="tray" class="tray"></div>
+  <!-- Over the tray while it's someone else's turn: whose it is, in their hero's colour. -->
+  <p id="turnTag" class="turnTag" hidden></p>
+  <p id="ultReady" class="ultReady" hidden></p>
+  <div class="bar meter"><i id="meterFill"></i><span id="meterText">ULTIMATE</span></div>
+  <div class="buttons">
+    <button id="roll" class="btn roll" type="button"><span id="rollLabel">ROLL</span><span id="odds" class="odds" hidden></span></button>
+    <button id="bank" class="btn bank" type="button">ATTACK</button>
+  </div>
+  <button id="item" class="btn item" type="button" hidden>LUCKY DIE X1</button>
+  <!-- Between turns (Andrew, Nov 14, Slap Soccer's emotes): your hero holds the one you press up on the TV for 2 s. -->
+  <div id="emoteBar" class="emotes">
+    <button type="button" class="emote" data-emote="0"><img src="emotes/emote_sleeps.png" alt="Sleepy" draggable="false"></button>
+    <button type="button" class="emote" data-emote="1"><img src="emotes/emote_exclamation.png" alt="Wow" draggable="false"></button>
+    <button type="button" class="emote" data-emote="2"><img src="emotes/emote_faceAngry.png" alt="Angry" draggable="false"></button>
+    <button type="button" class="emote" data-emote="3"><img src="emotes/emote_laugh.png" alt="Ha ha" draggable="false"></button>
+    <button type="button" class="emote" data-emote="4"><img src="emotes/emote_heart.png" alt="Love" draggable="false"></button>
+  </div>
+</section>
+
+<section id="waiting" class="screen" hidden>
+  <div class="topline"><p class="logo small">DICE DRAGONS</p><span class="corner"><span class="dot"></span><button class="pauseBtn" type="button" aria-label="Pause the game" hidden>II</button><button class="leaveBtn" type="button" aria-label="Leave the game" hidden>LEAVE</button></span></div>
+  <div id="waitSprite" class="sprite huge"></div>
+  <p id="banner" class="big"></p>
+  <p id="waitNote" class="note">LOOK AT THE TV</p>
+  <button class="btn gold tapBtn huge" type="button" hidden>TAP TO<br>CONTINUE</button>
+</section>
+
+<!-- A party vote (the difficulty, each shop): one big button per option. Over the waiting screen, under PAUSED. -->
+<section id="vote" class="screen scrolls" hidden>
+  <div class="topline"><p class="logo small">DICE DRAGONS</p><span class="corner"><span class="dot"></span><button class="pauseBtn" type="button" aria-label="Pause the game" hidden>II</button><button class="leaveBtn" type="button" aria-label="Leave the game" hidden>LEAVE</button></span></div>
+  <h1 id="voteTitle">VOTE</h1>
+  <div id="voteOptions" class="voteOptions"></div>
+  <p id="voteCount" class="note">VOTED 0 / 0</p>
+  <p class="hint">THE MOST VOTES WINS. TAP ANOTHER TO CHANGE YOUR VOTE</p>
+</section>
+
+<section id="ended" class="screen" hidden>
+  <p id="result" class="result"></p>
+  <div id="endSprite" class="sprite huge"></div>
+  <p id="endNote" class="note">LOOK AT THE TV</p>
+  <button class="btn gold tapBtn huge" type="button" hidden>TAP TO<br>CONTINUE</button>
+</section>
+
+<section id="gone" class="screen" hidden>
+  <p class="logo">DICE<br>DRAGONS</p>
+  <p id="goneText" class="big"></p>
+  <button id="rejoin" class="btn go" type="button" hidden>JOIN AGAIN</button>
+</section>
+
+<!-- Over every screen while the captain has the game paused. -->
+<div id="paused" class="paused" hidden>
+  <p class="pausedTitle">PAUSED</p>
+  <p id="pausedBy" class="big"></p>
+  <!-- The captain's pause menu: the same list as the TV's. -->
+  <div id="pauseMenu" class="pauseMenu">
+    <button id="resume" class="btn go" type="button">RESUME</button>
+    <button id="pauseSettings" class="btn" type="button">SETTINGS</button>
+    <button id="pauseLobby" class="btn gold" type="button">LOBBY</button>
+    <button id="pauseMainMenu" class="btn quiet" type="button">MAIN MENU</button>
+    <button id="pauseQuit" class="btn danger" type="button">QUIT GAME</button>
+  </div>
+  <div id="settings" class="settings" hidden>
+    <p class="section">SETTINGS</p>
+    <label id="musicRow" class="slide">TV MUSIC<input id="musicVol" type="range" min="0" max="100" step="5"></label>
+    <label id="tvSfxRow" class="slide">TV SOUND<input id="tvSfxVol" type="range" min="0" max="100" step="5"></label>
+    <label class="slide">PHONE SOUND<input id="phoneVol" type="range" min="0" max="100" step="5"></label>
+    <button id="settingsBack" class="btn go" type="button">BACK</button>
+  </div>
+</div>
+
+<!-- Are you sure? (leave, main menu, quit) -->
+<div id="confirm" class="confirm" hidden>
+  <div class="card">
+    <p id="confirmText" class="big"></p>
+    <div class="row">
+      <button id="confirmNo" class="btn quiet" type="button">NO</button>
+      <button id="confirmYes" class="btn danger" type="button">YES</button>
+    </div>
+  </div>
+</div>
+
+<!-- LUCKY STRIKE! pressed (Juice 9): gold flash and rays from the button, the words slam in. Taps go through. -->
+<div id="luckyBurst" class="luckyBurst" aria-hidden="true"><i class="rays"></i><p>LUCKY<br>STRIKE!</p></div>
+
+<!-- YOUR TURN: the whole screen blinks three times (Juice 3). Taps go straight through it. -->
+<div id="turnFlash" class="turnFlash" aria-hidden="true"><p>YOUR<br>TURN!</p></div>
+
+<div id="edge" class="edge" aria-hidden="true"></div>
+<div id="flash" class="flash" aria-live="polite"></div>
+<pre id="debug" class="debug" hidden></pre>
+<p id="mockTag" class="mockTag" hidden>MOCK HOST: D DROPS THE LINK, K KICKS, C TOGGLES CAPTAIN (THE BOT CAPTAIN CLICKS ON BY ITSELF), P PAUSES AS THE OTHER CAPTAIN</p>
+</main>
+
+<script src="sfx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

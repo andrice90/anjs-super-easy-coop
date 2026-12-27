@@ -209,6 +209,13 @@ static class SimTests
         Check(Coop.PlaySolo(), "solo from the game's own button");
         Until(() => Coop.Entities.Count == 3, "one hero, the ogre and the chest");
         Same(1, Coop.PlayerCount, "a party of one");
+        Keyboard.current.escapeKey.Tap(); Frames(2);
+        Same(0, GUI.Seen.Count, "its own pause screen, not ours");
+        Coop.Session.EndGame("LOST"); Frames(2);
+        Same(0, GUI.Seen.Count, "and its own end");
+        Coop.Session.ReturnToLobby();
+        CoopMenu.Show();
+        Click("PLAY HERE");
     }
 
     public static void EndAndPlayAgain()

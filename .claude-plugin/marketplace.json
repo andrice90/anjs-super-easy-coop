@@ -1,0 +1,5 @@
+{
+  "name": "anjs-super-easy-coop",
+  "owner": { "name": "ANJ" },
+  "plugins": [{ "name": "anjs-super-easy-coop", "source": "./", "description": "Makes any game project co-op: controllers, phones, LAN and Steam." }]
+}

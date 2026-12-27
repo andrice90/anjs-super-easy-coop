@@ -42,12 +42,14 @@ namespace EasyCoop
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Enabled = Open = true; }
 
-        bool Showing => Enabled && Coop.Available && (Session.Phase == CoopPhase.Playing ? pauseMenu || Session.Paused : Session.Phase == CoopPhase.Ended || Open);
+        /// <summary>With "menu": "button", a game started from the game's own title screen has its own pause and end screens too.</summary>
+        static bool Ours => Enabled && Coop.Available && (Coop.Config.Menu != "button" || Open);
+        bool Showing => Ours && (Session.Phase == CoopPhase.Playing ? pauseMenu || Session.Paused : Session.Phase == CoopPhase.Ended || Open);
 
         void Start()
         {
             Session.GameStarted += () => pauseMenu = connecting = false;
-            Session.LobbyOpened += () => { page = Page.Lobby; focus = 0; };
+            Session.LobbyOpened += () => { page = Open ? Page.Lobby : Page.How; focus = 0; };
             Session.Disconnected += _ => { page = Page.How; connecting = pauseMenu = false; focus = 0; };
             Session.SeatsChanged += () => { if (!Session.IsHost && Session.Joined && page != Page.Lobby) { connecting = false; page = Page.Lobby; Open = true; } };
         }
@@ -168,7 +170,7 @@ namespace EasyCoop
 
         void Update()
         {
-            if (!Enabled || !Coop.Available) return;
+            if (!Ours) return;
             var keys = Keyboard.current;
             ListenTo(keys);
             bool escape = keys != null && keys.escapeKey.wasPressedThisFrame;

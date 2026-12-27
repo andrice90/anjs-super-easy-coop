@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#232a3c">
+<!-- The game's own colors in OS dark mode too: no darkened form controls or system colors (iOS Safari playtest). -->
+<meta name="color-scheme" content="only light">
+<title>Slap Soccer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="seats"></main>
+
+<!-- One copy per player: the page is split in two when a second player sits down on a big screen. -->
+<template id="seatScreens">
+<section id="connecting" class="screen">
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <p id="connectingText" class="big">Connecting...</p>
+</section>
+
+<form id="nameEntry" class="screen" hidden autocomplete="off">
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <div class="card">
+    <p id="nameLabel" class="section">YOUR NAME</p>
+    <input id="nameInput" maxlength="14" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Name">
+    <button id="nameNext" class="action go" type="submit" disabled>NEXT</button>
+  </div>
+  <button class="action quiet addSeat" type="button" hidden>TWO PLAYERS ON THIS SCREEN</button>
+  <button class="link closeSeat" type="button" hidden>Back to one player</button>
+</form>
+
+<form id="customize" class="screen scrolls" hidden autocomplete="off">
+  <h1>CUSTOMIZE</h1>
+  <p id="hatLabel" class="note"></p>
+  <div id="stage" aria-label="Swipe the top row for a hat and the bottom row for a face">
+    <div id="stageFrame">
+      <img id="stageBody" alt="" draggable="false">
+      <div id="faceRow" class="row-layer"></div>
+      <div id="hatRow" class="row-layer"></div>
+    </div>
+  </div>
+  <p id="faceLabel" class="note"></p>
+  <div class="dock"><button id="joinGame" class="action go" type="submit">JOIN GAME</button></div>
+</form>
+
+<section id="lobby" class="screen scrolls" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <div class="teams">
+    <div class="team blue"><h2 id="blueName"></h2><ul id="blueList"></ul></div>
+    <div class="team red"><h2 id="redName"></h2><ul id="redList"></ul></div>
+  </div>
+  <p id="bench" class="note" hidden>The teams are full. You'll get in when a slot opens.</p>
+  <button id="swap" class="action" type="button"></button>
+  <button id="edit" class="action on" type="button">CHANGE MY LOOK</button>
+  <div id="captainLobby" class="captain" hidden>
+    <p class="section">YOU'RE THE CAPTAIN</p>
+    <button id="openSettings" class="action quiet" type="button">MATCH SETTINGS</button>
+    <button id="start" class="action go" type="button">START MATCH!</button>
+  </div>
+  <p id="waiting" class="note">Waiting for the match to start</p>
+  <button class="action quiet addSeat" type="button" hidden>ADD A SECOND PLAYER</button>
+  <button id="leave" class="link" type="button">Leave the game</button>
+</section>
+
+<section id="settings" class="screen scrolls" hidden>
+  <h1>MATCH SETTINGS</h1>
+  <div class="card">
+    <p class="section">MAP</p>
+    <div id="maps" class="tiles"></div>
+    <p class="section">SCORE TO WIN</p>
+    <div class="stepper">
+      <button id="goalDown" class="action blue" type="button">-</button>
+      <output id="goalValue"></output>
+      <button id="goalUp" class="action blue" type="button">+</button>
+    </div>
+    <p class="section">BOTS</p>
+    <div class="row">
+      <button id="addBot" class="action quiet" type="button">ADD BOT</button>
+      <button id="clearBots" class="action back" type="button">CLEAR (<span id="botCount">0</span>)</button>
+    </div>
+    <p class="section">RULES</p>
+    <button id="friendlyFire" class="check" type="button">FRIENDLY FIRE</button>
+    <button id="voteNames" class="check" type="button">VOTE ON TEAM NAMES</button>
+    <button id="slapBattle" class="check" type="button">SLAP BATTLE AFTER THE MATCH</button>
+    <p class="section">EVENTS: HOW OFTEN</p>
+    <div id="frequencies" class="row"></div>
+    <div class="section spread">
+      <span>EVENTS</span>
+      <span><button id="eventsAll" class="link" type="button">ALL</button> <button id="eventsNone" class="link" type="button">NONE</button></span>
+    </div>
+    <div id="eventList" class="checks"></div>
+  </div>
+  <div class="dock"><button id="closeSettings" class="action go" type="button">DONE</button></div>
+</section>
+
+<form id="nameVote" class="screen" hidden autocomplete="off">
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <h1>NAME YOUR TEAM!</h1>
+  <div class="card">
+    <p id="nameTeam" class="note"></p>
+    <input id="teamNameInput" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Team name">
+    <button id="sendName" class="action go" type="submit" disabled>SEND</button>
+    <p id="nameSent" class="section" hidden>SENT! Waiting for the others...</p>
+  </div>
+  <p class="timer"><span id="nameTimer"></span></p>
+  <button class="link skipVote" type="button" hidden>Skip the vote</button>
+</form>
+
+<section id="howto" class="screen scrolls" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <h1>SLAP SCHOOL!</h1>
+  <p class="note">Watch the TV, then press GOT IT.</p>
+  <div class="lessons">
+    <div class="lesson run"><h2>1 RUN</h2><p><b>SWIPE</b> to move and aim. Run with the ball to carry.</p></div>
+    <div class="lesson slap"><h2>2 SLAP</h2><p><b>FLICK HARD</b> to slap. Slap someone and they go flying. Slap the ball to pass it. Bigger flick, bigger slap.</p></div>
+    <div class="lesson score"><h2>3 SCORE</h2><p><b>TAP KICK</b> to kick the ball. The team with the most goals, and the most slaps, wins.</p></div>
+  </div>
+  <button id="howtoAck" class="action go" type="button">GOT IT!</button>
+  <p id="howtoWait" class="timer" hidden></p>
+  <button id="startAnyway" class="link" type="button" hidden>Start anyway</button>
+</section>
+
+<section id="poll" class="screen scrolls" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <h1>VOTE!</h1>
+  <p class="note">Pick your team's name. Ties get punished.</p>
+  <div id="pollOptions" class="options"></div>
+  <p class="timer"><span id="pollTimer"></span></p>
+  <button class="link skipVote" type="button" hidden>Skip the vote</button>
+</section>
+
+<section id="play" class="screen pad" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <p id="who" class="big"></p>
+  <div id="touchArea"><p id="fightHint" class="big" hidden></p></div>
+  <button id="kick" type="button">KICK</button>
+  <button id="menuButton" type="button" hidden aria-label="Captain's menu">&#9776;</button>
+</section>
+
+<section id="choice" class="screen scrolls" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <h1>CHOOSE YOUR FATE!</h1>
+  <p class="note">Most votes wins. Ties go to a coin toss.</p>
+  <div class="options" id="modeOptions"></div>
+  <button class="link captainMenu" type="button" hidden>Captain's menu</button>
+</section>
+
+<section id="spectate" class="screen scrolls" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <h1 id="spectateTitle"></h1>
+  <div id="emoteBar" class="emotes" hidden>
+    <button type="button" class="emote" data-emote="0"><img src="emotes/emote_sleeps.png" alt="Sleepy" draggable="false"></button>
+    <button type="button" class="emote" data-emote="1"><img src="emotes/emote_exclamation.png" alt="Wow" draggable="false"></button>
+    <button type="button" class="emote" data-emote="2"><img src="emotes/emote_faceAngry.png" alt="Angry" draggable="false"></button>
+    <button type="button" class="emote" data-emote="3"><img src="emotes/emote_laugh.png" alt="Ha ha" draggable="false"></button>
+    <button type="button" class="emote" data-emote="4"><img src="emotes/emote_heart.png" alt="Love" draggable="false"></button>
+  </div>
+  <button id="peasants" class="action" type="button" hidden>MORE PEASANTS!</button>
+  <button id="weed" class="poster" type="button" hidden><img src="tumbleweed_wanted.png" alt="Wanted: tumbleweed" draggable="false"></button>
+  <div id="tossPanel" class="options" hidden>
+    <button class="action go" type="button" data-toss="0"></button>
+    <button class="action quiet" type="button" data-toss="1"></button>
+    <button class="action" type="button" data-toss="2"></button>
+  </div>
+  <button class="link captainMenu" type="button" hidden>Captain's menu</button>
+</section>
+
+<section id="menu" class="screen" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <h1>CAPTAIN'S MENU</h1>
+  <button id="endMatch" class="action" type="button">END MATCH</button>
+  <button id="closeMenu" class="action go" type="button">BACK TO THE GAME</button>
+</section>
+
+<section id="ended" class="screen scrolls" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <p class="big">Look at the TV!</p>
+  <div id="captainEnded" class="captain" hidden>
+    <p class="section">YOU'RE THE CAPTAIN</p>
+    <button id="rematch" class="action go" type="button">REMATCH!</button>
+    <button id="openSettingsEnded" class="action quiet" type="button">MATCH SETTINGS</button>
+    <button id="backToLobby" class="action on" type="button">BACK TO THE LOBBY</button>
+  </div>
+</section>
+
+<section id="watch" class="screen" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <p class="big">Look at the TV!</p>
+  <button class="link captainMenu" type="button" hidden>Captain's menu</button>
+</section>
+
+<section id="gone" class="screen" hidden>
+  <img class="logo" src="logo.png" alt="Slap Soccer" draggable="false">
+  <p id="goneText" class="big"></p>
+  <button id="rejoin" class="action go" type="button" hidden>JOIN AGAIN</button>
+  <button class="link closeSeat" type="button" hidden>Back to one player</button>
+</section>
+
+<pre id="debug" hidden></pre>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

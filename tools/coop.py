@@ -193,7 +193,7 @@ AUDIT = {
          "Read p.input and p.pressed(\"A\") for each p of coop.playing. Leave menus alone."),
         ("The one player", r"\b(const|let|var)\s+(player|hero)\b|\bthis\.(player|hero)\s*=", "A Map from seat id to player, filled on \"join\" and \"leave\"."),
         ("Chance", r"Math\.random\(", "Fine: the game runs on the host's screen only."),
-        ("Time stops", r"\bpaused\s*=(?!=)", "coop.setPaused, so everyone stops."),
+        ("Time stops", r"\bpaused\s*=(?!=)", "coop.pause(true), so everyone stops."),
         ("Death and the end", r"\b(gameOver|die|takeDamage)\s*\(", "The game ends when everyone's down, not one."),
         ("Saving", r"localStorage\.(setItem|\w+\s*=)", "Only the host saves shared progress."),
     ],

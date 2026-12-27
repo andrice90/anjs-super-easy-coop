@@ -1,0 +1,917 @@
+/* Dice Dragons phone controller. Chunky pixel look: thick ink borders, hard drop shadows, flat colours.
+   Phone juice stays low (1-3): small, snappy, stepped animations. The show is on the TV. */
+
+@font-face { font-family: "Kenney Mini Square"; src: url("KenneyMiniSquare.ttf") format("truetype"); font-display: swap; }
+
+:root {
+  /* No system dark mode adjustments (iOS Safari recoloured inputs and text): the page has its own night palette. */
+  color-scheme: only light;
+  --night: #1a1230;
+  --night2: #2a1f4a;
+  --night3: #3a2d63;
+  --ink: #0e0a1c;
+  --text: #f4ecd8;
+  --gold: #ffd84a;
+  --gold-lip: #a8862a;
+  --red: #ff6050;
+  --orange: #ff9a3c;
+  --blue: #78c8ff;
+  --green: #8cec6c;
+  --grey: #8a8698;
+  --off: #4e4468;
+  --font: "Kenney Mini Square", "Arial Black", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --outline: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 0 3px 0 var(--ink);
+  --gutter: 14px;
+  --s: 4;           /* dice.png scale: a whole number, set on the tray by app.js */
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--text);
+  font-family: var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+body { position: fixed; inset: 0; }
+
+/* A dither of dim stars on the night sky. */
+#app {
+  position: absolute;
+  inset: 0;
+  background-color: var(--night);
+  background-image: radial-gradient(var(--night2) 1.5px, transparent 1.5px);
+  background-size: 12px 12px;
+  touch-action: manipulation;
+}
+
+button, input { font-family: inherit; text-transform: uppercase; }
+button { touch-action: manipulation; cursor: pointer; }
+
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: max(16px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+}
+
+.scrolls { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Text ---------- */
+
+.logo {
+  margin: 10px 0 0;
+  color: var(--gold);
+  font-size: 44px;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 0 7px 0 var(--red);
+  flex: none;
+}
+
+.logo.small { margin: 0; font-size: 18px; text-shadow: var(--outline); }
+
+.big {
+  margin: 0;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: var(--outline);
+}
+
+.note {
+  margin: 0;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: var(--night2);
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+  flex: none;
+}
+
+.note.warn { background: var(--red); color: var(--ink); }
+.note:empty { display: none; }
+
+.sub, .hint { margin: 0; font-size: 14px; color: var(--blue); text-align: center; flex: none; }
+.hint { color: var(--grey); font-size: 12px; }
+
+.section { align-self: stretch; margin: 0; font-size: 16px; color: var(--gold); text-align: center; }
+
+h1 {
+  margin: 4px 0 0;
+  padding: 8px 18px;
+  flex: none;
+  border: 4px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 5px 0 var(--ink);
+  background: var(--red);
+  color: var(--text);
+  font-size: 22px;
+  font-weight: normal;
+  text-shadow: var(--outline);
+  transform: rotate(-2deg);
+}
+
+.topline { align-self: stretch; display: flex; align-items: center; justify-content: space-between; flex: none; }
+
+/* ---------- Cards and inputs ---------- */
+
+.card {
+  align-self: stretch;
+  max-width: 440px;
+  margin: 0 auto;
+  width: 100%;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 6px 0 var(--ink);
+  background: var(--night3);
+}
+
+/* 16px or more, or iPhones zoom in on focus. */
+input {
+  width: 100%;
+  flex: none;
+  padding: 12px 14px;
+  border: 4px solid var(--ink);
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--night);
+  font-size: 24px;
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+input::placeholder { color: #a89f8c; }
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  --face: var(--blue);
+  --lip: #3d7aa8;
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  flex: none;
+  padding: 14px 12px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: inset 0 -5px 0 var(--lip), 0 5px 0 var(--ink);
+  background: var(--face);
+  color: var(--night);
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.btn:active:not(.off):not(:disabled), .btn.pressed {
+  transform: translateY(4px);
+  box-shadow: inset 0 -2px 0 var(--lip), 0 1px 0 var(--ink);
+}
+
+.btn.go { --face: var(--green); --lip: #4f9a3c; }
+.btn.gold { --face: var(--gold); --lip: var(--gold-lip); }
+.btn.quiet { --face: var(--night3); --lip: #2a1f4a; color: var(--text); }
+.btn.red { --face: var(--red); --lip: #a8392e; }
+.btn:disabled, .btn.off { --face: var(--off); --lip: #3a3150; color: rgba(244, 236, 216, 0.45); }
+
+.link {
+  flex: none;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--grey);
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.row { align-self: stretch; display: flex; gap: 10px; justify-content: center; flex: none; }
+.row .btn { flex: 1 1 0; width: auto; max-width: 215px; padding: 12px 4px; font-size: 15px; }
+
+.dock { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: auto; flex: none; }
+
+/* A tap that can't happen now: a two-step wiggle (Juice 1). */
+.nope { animation: nope 0.16s steps(2) 2; }
+@keyframes nope { 0% { translate: -3px 0; } 100% { translate: 3px 0; } }
+
+/* The connection dot: green, yellow when slow, red when lost. */
+.dot { width: 14px; height: 14px; flex: none; border: 3px solid var(--ink); background: var(--red); }
+.dot.good { background: var(--green); }
+.dot.slow { background: var(--gold); }
+
+/* ---------- Hero sprites (inline SVG pixel art drawn by app.js) ---------- */
+
+.sprite { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sprite svg { display: block; height: 100%; width: auto; image-rendering: pixelated; shape-rendering: crispEdges; }
+/* The game's sprite: two idle frames side by side, stepped like the game's low-fps idle. */
+.spr { display: block; height: 100%; aspect-ratio: 21 / 23; background-repeat: no-repeat; background-size: 200% 100%; max-width: 100%;
+  background-position: 0 0; image-rendering: pixelated; animation: heroIdle 0.8s steps(1) infinite; }
+@keyframes heroIdle { 0% { background-position: 0 0; } 50% { background-position: 100% 0; } }
+.sprite.huge { height: min(26dvh, 180px); }
+
+/* ---------- Pick your hero ---------- */
+
+.heroCards { align-self: stretch; display: flex; flex-direction: column; gap: 14px; flex: none; max-width: 520px; width: 100%; margin: 0 auto; }
+
+.heroCard {
+  --hero: var(--gold);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 118px;
+  padding: 10px 14px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: inset 6px 0 0 var(--hero), 0 6px 0 var(--ink);
+  background: var(--night3);
+  color: var(--text);
+  text-align: left;
+}
+
+.heroCard:active:not(.taken) { transform: translateY(4px); box-shadow: inset 6px 0 0 var(--hero), 0 2px 0 var(--ink); }
+.heroCard .sprite { height: 92px; width: 80px; }
+.heroText { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.heroName { font-size: 30px; color: var(--hero); text-shadow: var(--outline); }
+.heroMove { font-size: 12px; color: var(--text); opacity: 0.8; line-height: 1.3; }
+.heroTag { font-size: 14px; color: var(--gold); }
+.heroTag:empty { display: none; }
+
+.heroCard.mine { border-color: var(--gold); box-shadow: inset 6px 0 0 var(--hero), 0 6px 0 var(--ink), 0 0 0 3px var(--gold); }
+.heroCard.taken { filter: grayscale(1); opacity: 0.45; cursor: default; }
+.heroCard.taken .heroTag { color: var(--text); }
+
+/* ---------- Dress your hero: the look carousel ---------- */
+
+#stage {
+  position: relative;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-height: 150px;
+  max-height: 46dvh;
+  margin: 0 calc(-1 * var(--gutter));
+  overflow: hidden;
+  border: solid var(--ink);
+  border-width: 4px 0;
+  background: var(--night2);
+  touch-action: none;
+}
+
+/* A floor for the hero to stand on. */
+#stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: var(--night3); border-top: 4px solid var(--ink); }
+
+.lookRow { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+
+.slot {
+  position: absolute;
+  inset: 8% 0 6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.slot svg { height: 100%; width: auto; image-rendering: pixelated; shape-rendering: crispEdges; }
+/* The game's sprite in the carousel: as tall as the slot, standing on the floor. */
+.slot .spr { height: 100%; width: auto; max-width: none; }
+
+.lookPick { align-self: stretch; display: flex; align-items: center; gap: 10px; max-width: 440px; width: 100%; margin: 0 auto; flex: none; }
+.lookPick .arrow { width: 64px; padding: 10px 0; font-size: 26px; }
+.lookName { flex: 1 1 0; text-align: center; }
+#lookLabel { margin: 0; font-size: 26px; color: var(--gold); text-shadow: var(--outline); }
+.dots { margin: 6px 0 0; display: flex; gap: 6px; justify-content: center; }
+.dots span { width: 10px; height: 10px; border: 2px solid var(--ink); background: var(--night3); }
+.dots span.on { background: var(--gold); }
+
+/* ---------- The lobby ---------- */
+
+.roster { align-self: stretch; margin: 0 auto; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; flex: none; max-width: 480px; width: 100%; }
+
+.roster li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--night3);
+}
+
+.roster li.me { border-color: var(--gold); }
+.roster li.away { opacity: 0.5; }
+.roster .sprite { height: 42px; width: 36px; }
+.roster .who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.roster .pname { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster .phero { font-size: 12px; opacity: 0.85; }
+.roster .tag { flex: none; padding: 3px 6px; border: 2px solid var(--ink); background: var(--off); font-size: 12px; color: var(--text); }
+.roster .tag.ready { background: var(--green); color: var(--night); }
+.roster .tag.bot { background: var(--blue); color: var(--night); }
+
+/* The captain's KICK: a small X; the first tap arms it (KICK?), the second sends. */
+.roster .kick {
+  flex: none;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 6px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  background: var(--night2);
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 1;
+}
+.roster .kick:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.roster .kick.armed { background: var(--red); color: var(--ink); }
+.roster .kick.sent { opacity: 0.4; }
+
+/* ---------- Waiting and ended ---------- */
+
+#waiting, #ended, #connecting, #gone { justify-content: center; }
+.corner { display: flex; align-items: center; gap: 10px; }
+#waiting .topline { position: absolute; top: max(14px, env(safe-area-inset-top)); left: var(--gutter); right: var(--gutter); }
+
+.btn.huge { min-height: 30dvh; font-size: 40px; max-width: 520px; }
+
+.result { margin: 0; font-size: 44px; text-align: center; line-height: 1.1; text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 0 6px 0 var(--ink); }
+.result.won { color: var(--gold); }
+.result.lost { color: var(--red); }
+
+/* ---------- Votes: one big button per option in its colour (--opt), the live count as pips (Juice 1) ---------- */
+
+#vote .topline { flex: none; }
+.voteOptions { align-self: stretch; display: flex; flex-direction: column; gap: 12px; flex: none; max-width: 520px; width: 100%; margin: 0 auto; }
+
+.voteOpt {
+  --opt: var(--gold);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 84px;
+  padding: 10px 12px 10px 18px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: inset 8px 0 0 var(--opt), 0 6px 0 var(--ink);
+  background: var(--night3);
+  color: var(--text);
+  text-align: left;
+}
+.voteOpt * { pointer-events: none; }
+.voteOpt:active:not(.off), .voteOpt.pressed { transform: translateY(4px); box-shadow: inset 8px 0 0 var(--opt), 0 2px 0 var(--ink); }
+
+.vText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vName { font-size: 28px; line-height: 1; color: var(--opt); text-shadow: var(--outline); }
+.vBlurb { font-size: 13px; line-height: 1.2; opacity: 0.85; }
+.vBlurb:empty { display: none; }
+.vSide { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.vTag { font-size: 12px; color: var(--gold); }
+.vTag:empty { display: none; }
+.vPips { display: flex; gap: 4px; font-size: 24px; color: var(--opt); text-shadow: var(--outline); }
+.vPips i { width: 14px; height: 14px; border: 3px solid var(--ink); background: var(--night2); }
+.vPips i.on { background: var(--opt); }
+
+/* Your vote: the button takes the option's colour, with a gold ring. */
+.voteOpt.mine { border-color: var(--gold); background: var(--opt); color: var(--night);
+  box-shadow: 0 6px 0 var(--ink), 0 0 0 3px var(--gold); }
+.voteOpt.mine .vName { color: var(--text); }
+.voteOpt.mine .vTag { color: var(--night); }
+.voteOpt.mine .vPips i.on { background: var(--text); }
+.voteOpt.mine:active, .voteOpt.mine.pressed { box-shadow: 0 2px 0 var(--ink), 0 0 0 3px var(--gold); }
+.voteOpt.off { filter: grayscale(1); opacity: 0.45; cursor: default; }
+.voteOpt.off .vTag { color: var(--text); }
+
+/* ---------- YOUR TURN: the whole screen blinks three times in 1.2 s, gold, white, gold (Juice 3). Over every screen
+   but PAUSED; taps go straight through to the dice. Stepped cuts, 2.5 flashes a second (under the 3 Hz limit). ---------- */
+
+.turnFlash {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.turnFlash p {
+  margin: 0;
+  color: var(--text);
+  font-size: min(18vw, 20dvh, 130px);
+  line-height: 0.95;
+  text-align: center;
+  text-shadow: 6px 0 0 var(--ink), -6px 0 0 var(--ink), 0 6px 0 var(--ink), 0 -6px 0 var(--ink), 0 12px 0 var(--ink);
+}
+.turnFlash.show { visibility: visible; animation: turnBlink 1.2s steps(1) forwards; }
+.turnFlash.show p { animation: turnPop 1.2s steps(1) forwards; }
+
+@keyframes turnBlink {
+  0%     { opacity: 1; background: var(--gold); }
+  16.6%  { opacity: 1; background: rgba(14, 10, 28, 0.82); }
+  33.3%  { opacity: 1; background: #fffbea; }
+  50%    { opacity: 1; background: rgba(14, 10, 28, 0.82); }
+  66.6%  { opacity: 1; background: var(--gold); }
+  83.3%  { opacity: 1; background: rgba(14, 10, 28, 0.82); }
+  100%   { opacity: 0; background: transparent; visibility: hidden; }
+}
+@keyframes turnPop {
+  0%     { transform: scale(1.12) rotate(-3deg); color: var(--text); }
+  16.6%  { transform: scale(1) rotate(-3deg); color: var(--gold); }
+  33.3%  { transform: scale(1.12) rotate(2deg); color: var(--red); }
+  50%    { transform: scale(1) rotate(2deg); color: var(--gold); }
+  66.6%  { transform: scale(1.12) rotate(-3deg); color: var(--text); }
+  83.3%  { transform: scale(1) rotate(-3deg); color: var(--gold); }
+}
+
+/* ---------- Dice, drawn from the game's own sheet (dice.png: 16 px cells; columns faces 1-6; rows face, kept,
+   tumble, dead) at a whole-number scale --s. The button stays put; app.js moves .art (hop, settle, shake, drop). ---------- */
+
+.art {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  background: url("dice.png") no-repeat;
+  background-size: calc(96px * var(--s)) calc(64px * var(--s));
+  background-position: calc(var(--col, 0) * -16px * var(--s)) calc(var(--row, 0) * -16px * var(--s));
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* A slot 4 screen px wider than the die and 24 sheet px high: 6 above for the hop and raise, 2 below for the drop. */
+.die {
+  position: relative;
+  flex: none;
+  width: calc(16px * var(--s) + 4px);
+  height: calc(24px * var(--s));
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.die .art { left: 2px; bottom: calc(2px * var(--s)); }
+
+.die .sword {
+  position: absolute;
+  top: calc(-4px * var(--s));
+  right: calc(-2px * var(--s));
+  width: calc(5px * var(--s));
+  height: calc(8px * var(--s));
+  display: none;
+  transform: rotate(30deg);
+  pointer-events: none;
+}
+
+/* Waiting for a roll: flat and greyed out, like the TV's idle tray (Juice 1). */
+.die.idle .art { filter: brightness(0.5) saturate(0.5); }
+/* While choosing, dice that can't score sit back so the pickable ones stand out. */
+.die.free .art { filter: brightness(0.7); }
+/* Banked earlier this hand: the gold row, dimmed. */
+.die.kept .art { filter: brightness(0.78); }
+/* Picked: the gold row, raised 4/32 (app.js), with a one-pixel gold outline and glow (Juice 2). */
+.die.sel .art {
+  filter: drop-shadow(calc(1px * var(--s)) 0 0 var(--gold)) drop-shadow(calc(-1px * var(--s)) 0 0 var(--gold))
+    drop-shadow(0 calc(1px * var(--s)) 0 var(--gold)) drop-shadow(0 calc(-1px * var(--s)) 0 var(--gold))
+    drop-shadow(0 0 calc(3px * var(--s)) rgba(255, 216, 74, 0.7));
+}
+/* Lucky Strike: a green-gold outline. */
+.die.lucky .art {
+  filter: drop-shadow(calc(1px * var(--s)) 0 0 #c8f06a) drop-shadow(calc(-1px * var(--s)) 0 0 #c8f06a)
+    drop-shadow(0 calc(1px * var(--s)) 0 #c8f06a) drop-shadow(0 calc(-1px * var(--s)) 0 #c8f06a);
+}
+/* Stabbed out of play: the dead row with the Baron's sword through it. */
+.die.pinned .sword { display: block; }
+
+.tray.locked .die .art { opacity: 0.5; }
+/* Someone else's turn: your dice wait, dark and flat (Juice 1). */
+.tray.wait .die .art { filter: brightness(0.38) saturate(0.3); }
+
+/* The connecting screen's die: a slow two-frame rock (Juice 1). */
+.die.spin { --s: 5; width: calc(16px * var(--s)); height: calc(16px * var(--s)); animation: rock 0.9s steps(1) infinite; }
+.die.spin .art { left: 0; bottom: 0; }
+@keyframes rock { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+/* ---------- The play screen ---------- */
+
+.play {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas: "top" "enemies" "busy" "score" "tray" "ult" "meter" "buttons" "item";
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  touch-action: manipulation;
+}
+
+.play .top { grid-area: top; display: flex; align-items: center; gap: 10px; }
+
+/* The captain's PAUSE: small, in the top corner, away from the dice and BANK. */
+.pauseBtn {
+  flex: none;
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  background: var(--night3);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+.pauseBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.pauseBtn.sent { opacity: 0.4; }
+.play .me { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 40%; font-size: 16px; }
+.play .me .sprite { height: 34px; width: 30px; }
+#meName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bar { position: relative; height: 24px; flex: 1 1 auto; min-width: 0; overflow: hidden; border: 3px solid var(--ink); border-radius: 3px; background: var(--ink); }
+.bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--green); transition: width 0.25s steps(4); }
+.bar span { position: relative; display: block; padding: 0 6px; font-size: 13px; line-height: 18px; color: var(--text); text-shadow: var(--outline); white-space: nowrap; }
+.bar.pool.low i { background: var(--red); }
+
+.meter { grid-area: meter; flex: none; height: 26px; }
+.meter i { background: var(--blue); }
+.meter.full i { background: var(--gold); animation: blink 0.6s steps(1) infinite; }
+.meter.full span { color: var(--gold); }
+@keyframes blink { 50% { filter: brightness(1.25); } }
+
+/* Enemies: tappable target chips, each with its health (turn-based: no attack timers). */
+.enemies { grid-area: enemies; display: flex; gap: 6px; min-height: 52px; }
+
+.enemy {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 6px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--night3);
+  color: var(--text);
+  text-align: left;
+}
+
+.enemy.big { flex-grow: 1.7; }
+.enemy .ename { font-size: 12px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enemy .ebar { position: relative; display: block; height: 7px; background: var(--ink); }
+.enemy .ebar i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--red); }
+.enemy.target { border-color: var(--gold); background: #4a3a7a; box-shadow: 0 4px 0 var(--ink), 0 0 0 2px var(--gold); }
+.enemy.target .ename::before { content: "> "; color: var(--gold); }
+.enemy.dead { opacity: 0.3; box-shadow: none; }
+.enemy.dead .ename { text-decoration: line-through; }
+
+.busy { grid-area: busy; margin: 0; min-height: 18px; font-size: 15px; line-height: 18px; color: var(--gold); text-align: center; text-shadow: var(--outline); }
+
+.score { grid-area: score; display: flex; align-items: baseline; justify-content: center; gap: 12px; min-height: 36px; }
+.points { font-size: 34px; color: var(--text); text-shadow: var(--outline); }
+.combo { font-size: 15px; color: var(--grey); text-shadow: var(--outline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score.t1 .combo { color: var(--blue); text-shadow: var(--outline), 0 0 10px rgba(120, 200, 255, 0.7); }
+.score.t2 .combo, .score.t2 .points { color: var(--gold); text-shadow: var(--outline), 0 0 12px rgba(255, 216, 74, 0.8); }
+
+.tray {
+  grid-area: tray;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+/* "ANNA'S TURN": a plate over the dimmed tray in that hero's colour (--who, set by app.js). Taps go through to the
+   dice, which wiggle (Juice 1). */
+.turnTag {
+  --who: var(--text);
+  grid-area: tray;
+  align-self: center;
+  justify-self: center;
+  z-index: 2;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 18px;
+  border: 4px solid var(--who);
+  border-radius: 6px;
+  box-shadow: 0 0 0 4px var(--ink), 0 8px 0 var(--ink);
+  background: rgba(14, 10, 28, 0.9);
+  color: var(--who);
+  font-size: clamp(22px, 8vw, 40px);
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: var(--outline);
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+
+.ultReady {
+  grid-area: ult;
+  margin: 0;
+  padding: 6px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: var(--gold);
+  color: var(--night);
+  font-size: 15px;
+  text-align: center;
+  animation: blink 0.8s steps(1) infinite;
+}
+
+.buttons { grid-area: buttons; display: flex; gap: 10px; }
+.buttons .btn { height: clamp(64px, 11dvh, 96px); max-width: none; padding: 6px 8px; font-size: 22px; }
+.roll { flex: 1 1 0; }
+.bank { flex: 1.35 1 0; --face: var(--green); --lip: #4f9a3c; }
+.bank.ult { --face: var(--gold); --lip: var(--gold-lip); font-size: 17px; box-shadow: inset 0 -5px 0 var(--lip), 0 5px 0 var(--ink), 0 0 14px 3px rgba(255, 216, 74, 0.55); }
+.btn.sent { --face: var(--off); --lip: #3a3150; }
+
+/* The NO DICE odds: a tag on the ROLL button. */
+.odds {
+  position: absolute;
+  top: -13px;
+  right: -6px;
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  background: var(--green);
+  color: var(--night);
+  font-size: 11px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.odds.mid { background: var(--gold); }
+.odds.high { background: var(--red); }
+
+.item { grid-area: item; max-width: none; padding: 8px; font-size: 16px; --face: var(--gold); --lip: var(--gold-lip); }
+
+/* A phone on its side: info on the left, dice and buttons on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "top     top"
+      "enemies tray"
+      "busy    tray"
+      "score   tray"
+      "meter   ult"
+      "item    buttons";
+    gap: 6px 14px;
+  }
+  .buttons .btn { height: clamp(52px, 17dvh, 80px); }
+  .enemies { flex-wrap: wrap; }
+  .enemy { flex-basis: 40%; }
+  .heroCards { flex-direction: row; }
+  .heroCard { flex: 1 1 0; flex-direction: column; text-align: center; min-height: 0; }
+  .heroCard .sprite { height: 70px; }
+  .heroName { font-size: 22px; }
+  #stage { max-height: 40dvh; }
+  .btn.huge { min-height: 36dvh; }
+  .sprite.huge { height: 22dvh; }
+  .logo { font-size: 30px; }
+}
+
+/* A tablet: a bit bigger, in a centred column. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .play { max-width: 720px; margin: 0 auto; }
+  .enemy .ename { font-size: 15px; line-height: 18px; }
+}
+
+/* ---------- One-shot flashes (Juice 2-3): a pop of text, or a red edge when the party gets hit ---------- */
+
+.flash {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 38%;
+  z-index: 40;
+  margin: 0;
+  font-size: 46px;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 0 8px 0 var(--ink);
+}
+
+.flash.show { animation: pop 0.75s steps(6) forwards; }
+.flash.farkle { color: var(--red); }
+.flash.hot { color: var(--orange); }
+.flash.huge { color: var(--gold); }
+.flash.toolate { color: var(--text); }
+.flash.pinned, .flash.stolen { color: var(--red); }
+.flash.back { color: var(--gold); }
+/* The Baron's fourth-wall blow: the dice drop out of the tray (stepped, like the TV's), and pop back after. */
+.tray.stolen .die { visibility: hidden; animation: stolenDrop 0.6s steps(6); }
+@keyframes stolenDrop {
+  from { visibility: visible; transform: translateY(0) rotate(0); }
+  to { visibility: visible; transform: translateY(160%) rotate(180deg); opacity: 0; }
+}
+
+@keyframes pop {
+  0% { opacity: 1; transform: scale(0.7); }
+  15% { opacity: 1; transform: scale(1.08); }
+  30% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.edge { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 6px var(--red), inset 0 0 36px rgba(255, 96, 80, 0.55); }
+.edge.show { animation: edge 0.3s steps(3) forwards; }
+@keyframes edge { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- PAUSED: over every screen; it takes every tap so nothing under it can be pressed (Juice 1) ---------- */
+
+.paused {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: max(24px, env(safe-area-inset-top)) var(--gutter) max(24px, env(safe-area-inset-bottom));
+  background: rgba(14, 10, 28, 0.88);
+  touch-action: none;
+}
+
+.pausedTitle {
+  margin: 0;
+  color: var(--gold);
+  font-size: 56px;
+  line-height: 1;
+  text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 0 8px 0 var(--ink);
+}
+
+/* ---------- ?debug=1 and ?mock=1 ---------- */
+
+.debug {
+  position: fixed;
+  top: 2px;
+  right: 2px;
+  z-index: 50;
+  max-width: 62vw;
+  max-height: 24vh;
+  opacity: 0.8;
+  margin: 0;
+  padding: 4px 6px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--green);
+  font: 10px/1.3 ui-monospace, Menlo, Consolas, monospace;
+  text-transform: none;
+  white-space: pre-wrap;
+  word-break: break-all;
+  pointer-events: none;
+}
+
+.mockTag { position: fixed; bottom: 2px; left: 4px; z-index: 50; margin: 0; font-size: 10px; color: var(--grey); pointer-events: none; opacity: 0.8; }
+
+/* Form controls and buttons keep the page's own colours under any system theme (iOS dark mode, forced colours). */
+button, input, select, textarea {
+  -webkit-appearance: none; appearance: none; color-scheme: only light; forced-color-adjust: none;
+  -webkit-text-fill-color: currentColor; background-clip: padding-box;
+}
+html, body, * { forced-color-adjust: none; }
+input::placeholder { color: #a89f8c; -webkit-text-fill-color: #a89f8c; opacity: 1; }
+input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px #f4ecd8 inset; -webkit-text-fill-color: #1a1230; }
+
+/* ---------- Nov 14: LEAVE (not the captain), the captain's pause menu, settings, confirm, LUCKY STRIKE! ---------- */
+
+.btn.danger { --face: var(--red); --lip: #a8392e; }
+
+/* Everyone but the captain: LEAVE where the captain has PAUSE. */
+.leaveBtn {
+  flex: none;
+  height: 30px;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 var(--ink);
+  background: #6a2e3a;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1;
+}
+.leaveBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+.pauseMenu, .settings { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 440px; }
+.pauseMenu .btn, .settings .btn { padding: 11px 12px; font-size: 20px; }
+.settings .slide { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 16px; color: var(--text); }
+.settings input[type=range] { width: 100%; height: 34px; accent-color: var(--gold); }
+
+.confirm {
+  position: fixed; inset: 0; z-index: 48;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--gutter);
+  background: rgba(14, 10, 28, 0.9);
+}
+.confirm .card { display: flex; flex-direction: column; gap: 16px; max-width: 440px; text-align: center; }
+.confirm .row { display: flex; gap: 10px; }
+
+/* LUCKY STRIKE! waiting to be pressed (Juice 4): the button throbs gold, the dice glow. */
+.bank.lucky {
+  --face: var(--gold); --lip: var(--gold-lip);
+  font-size: 19px;
+  animation: luckyThrob 0.5s steps(4) infinite alternate;
+}
+@keyframes luckyThrob {
+  from { transform: scale(1); box-shadow: inset 0 -5px 0 var(--lip), 0 5px 0 var(--ink), 0 0 8px 2px rgba(255, 216, 74, 0.5); }
+  to { transform: scale(1.06); box-shadow: inset 0 -5px 0 var(--lip), 0 5px 0 var(--ink), 0 0 26px 8px rgba(255, 216, 74, 0.95); }
+}
+.play.luckyWait .tray .die .art { filter: drop-shadow(0 0 4px #ffd84a) brightness(1.15); }
+
+/* LUCKY STRIKE! pressed (Juice 9, ~1.4 s): a gold flash and spinning rays from the button, the words slam in. */
+.luckyBurst { position: fixed; inset: 0; z-index: 46; pointer-events: none; opacity: 0; overflow: hidden; }
+.luckyBurst.show { animation: luckyFade 1.4s steps(14) forwards; }
+.luckyBurst .rays {
+  position: absolute; left: var(--x, 50%); top: var(--y, 70%); width: 260vmax; height: 260vmax;
+  margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(rgba(255, 216, 74, 0.85) 0 8deg, rgba(255, 160, 40, 0) 8deg 22deg);
+}
+.luckyBurst.show .rays { animation: luckySpin 1.4s steps(28) forwards; }
+.luckyBurst p {
+  position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center;
+  color: var(--gold); font-size: 64px; line-height: 0.95;
+  text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 0 10px 0 var(--ink);
+}
+.luckyBurst.show p { animation: luckyWords 1.4s steps(14) forwards; }
+@keyframes luckyFade {
+  0% { opacity: 1; background: rgba(255, 250, 220, 0.95); }
+  12% { background: rgba(255, 216, 74, 0.55); }
+  70% { opacity: 1; background: rgba(40, 20, 0, 0.35); }
+  100% { opacity: 0; background: rgba(40, 20, 0, 0); }
+}
+@keyframes luckySpin { from { transform: rotate(0deg) scale(0.2); } 25% { transform: rotate(40deg) scale(1); } to { transform: rotate(140deg) scale(1.1); } }
+@keyframes luckyWords {
+  0% { transform: scale(3) rotate(-8deg); opacity: 0; }
+  14% { transform: scale(0.9) rotate(2deg); opacity: 1; }
+  22% { transform: scale(1.08) rotate(-1deg); }
+  80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+#app.luckyShake { animation: luckyShake 0.45s steps(9); }
+@keyframes luckyShake {
+  0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); }
+  60% { transform: translate(-5px, -3px); } 80% { transform: translate(4px, 3px); }
+}
+.tray.luckyDice .die .art { animation: luckyHop 0.6s steps(6); }
+@keyframes luckyHop { 0%, 100% { transform: translateY(0); filter: brightness(1); } 40% { transform: translateY(-14px); filter: brightness(2) drop-shadow(0 0 6px #ffd84a); } }
+.paused { touch-action: manipulation; }
+
+
+/* ---------- Emotes between turns (Andrew, Nov 14; Slap Soccer's spectator buttons, five in a row) ---------- */
+/* In the buttons' cell while it's someone else's turn: ROLL and BANK step aside for them. */
+.emotes { grid-area: buttons; display: none; gap: 8px; justify-content: center; align-items: center; touch-action: manipulation; }
+.play.theirTurn .emotes { display: flex; }
+.play.theirTurn .buttons, .play.theirTurn #item { display: none !important; }
+.emote { position: relative; flex: 1 1 0; min-width: 0; max-width: 86px; aspect-ratio: 1; padding: 0; border: 4px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); background: var(--text); -webkit-tap-highlight-color: transparent; }
+.emote:active { transform: translateY(4px) scale(0.96); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); background: var(--gold); }
+.emote.on { background: var(--gold); box-shadow: 0 0 0 3px var(--gold), 0 6px 0 rgba(0, 0, 0, 0.35); }
+.emote img { position: absolute; top: 12%; left: 12%; width: 76%; height: 76%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }

@@ -1,0 +1,674 @@
+/* The game's chunky UI (SlapUI.cs), in CSS: same colors, fonts and shapes. A button's lip is its color 45% of the way to ink. */
+
+@font-face { font-family: "Slap Heavy"; src: url("SlapHeavy.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Slap Bold"; src: url("SlapBold.ttf") format("truetype"); font-display: swap; }
+
+:root {
+  /* Light only, whatever the OS is set to: iOS Safari in dark mode recolored the controls. */
+  color-scheme: only light;
+  --ink: #232a3c;
+  --cream: #fff3d6;
+  --tomato: #e94f37;
+  --sun: #fac233;
+  --teal: #33b3a8;
+  --leaf: #61c245;
+  --blue: #3b80ff;
+  --red: #ff5447;
+  --grey: #9499a6;
+  --team-blue-card: #e4e3dc;
+  --team-red-card: #ffddc2;
+  --me-row: #fcd57a;
+  --heavy: "Slap Heavy", system-ui, -apple-system, sans-serif;
+  --bold: "Slap Bold", system-ui, -apple-system, sans-serif;
+  --gutter: 16px;
+  --outline:
+    2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink),
+    1.5px 1.5px 0 var(--ink), -1.5px 1.5px 0 var(--ink), 1.5px -1.5px 0 var(--ink), -1.5px -1.5px 0 var(--ink),
+    0 4px 0 var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--ink);
+  color: var(--ink);
+  font-family: var(--bold);
+}
+
+body { position: fixed; inset: 0; }
+
+/* One player's whole page. Sizes that follow the screen go by the seat (cqw, cqh), since a seat can be half of it. */
+#seats { position: absolute; inset: 0; display: flex; }
+.seat { position: relative; flex: 1 1 0; min-width: 0; container: seat / size; }
+
+#seats.split .seat + .seat { border-left: 6px solid var(--sun); }
+
+#seats.split .seat::after {
+  content: attr(data-tag);
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  padding: 3px 9px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--sun);
+  color: var(--ink);
+  font-family: var(--heavy);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+#seats.split .seat + .seat::after { background: var(--teal); color: #fff; }
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: max(16px, env(safe-area-inset-top)) var(--gutter) max(20px, env(safe-area-inset-bottom));
+  background: var(--ink);
+}
+
+.scrolls { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.logo { width: min(60vw, 260px); width: min(60cqw, 260px); pointer-events: none; flex: none; }
+
+/* ---------- Text ---------- */
+
+.big {
+  margin: 8px 0 0;
+  color: #fff;
+  font-family: var(--heavy);
+  font-size: 24px;
+  text-align: center;
+  text-shadow: var(--outline);
+}
+
+.note {
+  margin: 0;
+  padding: 7px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 15px;
+  text-align: center;
+  flex: none;
+}
+
+.card .note { padding: 0; border: 0; background: none; color: var(--ink); }
+
+.section {
+  align-self: stretch;
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-family: var(--heavy);
+  font-size: 17px;
+}
+
+.timer {
+  margin: 0;
+  color: var(--sun);
+  font-family: var(--heavy);
+  font-size: 38px;
+  text-shadow: var(--outline);
+  flex: none;
+}
+
+/* A tilted ribbon, like the screen titles in the game. */
+h1 {
+  margin: 4px 0;
+  padding: 10px 26px;
+  flex: none;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 7px 0 rgba(0, 0, 0, 0.28);
+  background: var(--tomato);
+  color: #fff;
+  font-family: var(--heavy);
+  font-size: 24px;
+  font-weight: normal;
+  text-shadow: var(--outline);
+  transform: rotate(-2deg);
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  align-self: stretch;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.28);
+  background: var(--cream);
+}
+
+
+/* SLAP SCHOOL: three lesson cards, like the TV's. */
+.lessons { align-self: stretch; display: flex; flex-direction: column; gap: 14px; flex: none; }
+
+.lesson {
+  padding: 12px 14px 14px;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.28);
+  color: var(--cream);
+  font-family: var(--bold);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.lesson.run { background: #175c5c; transform: rotate(-1deg); }
+.lesson.slap { background: #4d1f6b; transform: rotate(0.8deg); }
+.lesson.score { background: #265c29; transform: rotate(-0.6deg); }
+.lesson p { margin: 0; text-shadow: 0 2px 0 var(--ink); }
+.lesson b { font-family: var(--heavy); font-weight: normal; color: var(--sun); }
+
+.lesson h2 {
+  display: inline-block;
+  margin: -24px 0 8px;
+  padding: 4px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  color: #fff;
+  font-family: var(--heavy);
+  font-size: 20px;
+  font-weight: normal;
+  text-shadow: var(--outline);
+  transform: rotate(-2deg);
+}
+
+.lesson.run h2 { background: var(--teal); }
+.lesson.slap h2 { background: var(--tomato); }
+.lesson.score h2 { background: var(--sun); color: var(--ink); text-shadow: none; }
+.lessons { padding-top: 12px; }
+
+/* 16px or more, or iPhones zoom the page on focus. */
+input {
+  width: 100%;
+  max-width: 420px;
+  flex: none;
+  padding: 12px 14px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font: 20px var(--bold);
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- Buttons ---------- */
+
+.action {
+  --face: var(--tomato);
+  --lip: #903e39;
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  flex: none;
+  margin-bottom: 9px;
+  padding: 14px 16px;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--lip), 0 9px 0 var(--ink), 0 13px 5px rgba(0, 0, 0, 0.22);
+  background: var(--face);
+  color: #fff;
+  font-family: var(--heavy);
+  font-size: 22px;
+  text-shadow: var(--outline);
+}
+
+/* The glossy strip across the top. */
+.action::before, #kick::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 10px;
+  right: 10px;
+  height: 26%;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.action:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--lip), 0 5px 0 var(--ink);
+}
+
+.action.go { --face: var(--leaf); --lip: #457e41; }
+.action.blue { --face: var(--blue); --lip: #3059a7; }
+.action.red { --face: var(--red); --lip: #9c4142; }
+.action.quiet { --face: var(--teal); --lip: #2c7577; }
+.action.on { --face: var(--sun); --lip: #997e37; }
+.action.back { --face: var(--grey); --lip: #616776; }
+.action:disabled { --face: #a39f9a; --lip: #6b6a6e; color: rgba(255, 255, 255, 0.7); }
+
+.link {
+  flex: none;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--cream);
+  font-family: var(--bold);
+  font-size: 15px;
+  text-decoration: underline;
+}
+
+.card .link { color: var(--ink); }
+
+.dock {
+  position: sticky;
+  bottom: 0;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.row { align-self: stretch; display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: center; }
+.row .action {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 60px;
+  padding: 12px 2px;
+  font-size: 14px;
+  /* Small text: a full outline turns the letters to mush. */
+  text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 0 2px 0 var(--ink);
+}
+
+.stepper { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 16px; flex: none; }
+.stepper .action { width: 72px; padding: 8px; font-size: 28px; }
+.stepper output { min-width: 110px; font-family: var(--heavy); font-size: 26px; text-align: center; }
+
+/* The game's checkbox: a white box that fills and gets a white tick. */
+.check, .checks button {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+  flex: none;
+  padding: 10px 6px 10px 46px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--heavy);
+  font-size: 15px;
+  text-align: left;
+}
+
+.check::before, .checks button::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border: 4px solid var(--ink);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.check.on::before, .checks button.on::before { background: var(--leaf); }
+
+.check.on::after, .checks button.on::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  width: 8px;
+  height: 15px;
+  margin-top: -11px;
+  border: solid #fff;
+  border-width: 0 3.5px 3.5px 0;
+  transform: rotate(40deg);
+}
+
+.checks { align-self: stretch; display: flex; flex-direction: column; flex: none; }
+.spread { display: flex; justify-content: space-between; align-items: center; }
+
+/* ---------- Picking a look or a map ---------- */
+
+.tiles {
+  align-self: stretch;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+
+.tile {
+  padding: 4px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--bold);
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.tile.on { background: var(--sun); }
+.tile span { display: block; min-height: 2.3em; padding-top: 3px; }
+.tile img.map { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; background: var(--ink); }
+.tile .question { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; background: var(--ink); color: var(--sun); font-family: var(--heavy); font-size: 40px; }
+
+/* ---------- The lobby's teams, like the TV's columns ---------- */
+
+.teams { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
+
+.team {
+  min-width: 0;
+  padding: 10px 8px 12px;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.28);
+}
+
+.team.blue { background: var(--team-blue-card); }
+.team.red { background: var(--team-red-card); }
+
+.team h2 {
+  margin: 0 0 8px;
+  padding: 6px 4px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  color: #fff;
+  font-family: var(--heavy);
+  font-size: 16px;
+  font-weight: normal;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: var(--outline);
+  white-space: nowrap;
+}
+
+.team.blue h2 { background: var(--blue); transform: rotate(-1.5deg); }
+.team.red h2 { background: var(--red); transform: rotate(1.5deg); }
+.team ul { margin: 0; padding: 0; list-style: none; }
+
+.team li {
+  margin-top: 5px;
+  padding: 5px 8px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team li.me { background: var(--me-row); }
+.team li.bot { color: #6b6f7a; }
+
+.captain { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
+.captain .section { color: var(--sun); text-align: center; text-shadow: var(--outline); }
+
+/* ---------- The team name vote ---------- */
+
+.options { align-self: stretch; display: flex; flex-direction: column; gap: 6px; align-items: center; flex: none; }
+.options .action { word-break: break-word; }
+
+.options .votes {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  min-width: 30px;
+  margin-top: -15px;
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 24px;
+  text-shadow: none;
+}
+
+/* ---------- The pad ---------- */
+
+.pad { touch-action: none; }
+.pad .logo, .pad .big { pointer-events: none; }
+
+/* Only shows where to swipe: the whole screen takes touches, so a thumb straying past the edge doesn't lose the swing. Stops short of the KICK button. */
+#touchArea {
+  align-self: stretch;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-bottom: 150px;
+  border: 3px solid rgba(255, 243, 214, 0.22);
+  border-radius: 48px;
+  background: rgba(255, 243, 214, 0.08);
+  pointer-events: none;
+}
+
+/* A phone on its side: KICK goes beside the box rather than under it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #touchArea { margin: 0 0 0 150px; }
+}
+
+
+#kick {
+  --lip: #903e39;
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(30px, env(safe-area-inset-bottom));
+  width: 116px;
+  height: 116px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 7px 0 var(--lip), 0 12px 0 var(--ink), 0 17px 6px rgba(0, 0, 0, 0.22);
+  background: var(--tomato);
+  color: #fff;
+  font-family: var(--heavy);
+  font-size: 25px;
+  text-shadow: var(--outline);
+  touch-action: none;
+}
+
+#kick::before { top: 6px; left: 22px; right: 22px; height: 22%; border-radius: 20px; }
+
+#kick.held {
+  --lip: #997e37;
+  background: var(--sun);
+  transform: translateY(6px);
+  box-shadow: 0 1px 0 var(--lip), 0 6px 0 var(--ink);
+}
+
+#menuButton {
+  --face: var(--grey);
+  --lip: #616776;
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 0 4px 0 var(--lip), 0 7px 0 var(--ink);
+  background: var(--face);
+  color: #fff;
+  font-size: 21px;
+  touch-action: manipulation;
+}
+
+#debug {
+  position: absolute;
+  top: 110px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 16px;
+  color: var(--cream);
+  font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+#debug.ready { color: var(--sun); opacity: 1; }
+
+/* ---------- Customize: the model in the middle, a row of hats and a row of faces through it ---------- */
+
+#stage {
+  --frame: min(94vw, 52vh);
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  height: calc(var(--frame) * 0.82); /* the frame's empty top: nothing is worn above 18% of it */
+  margin: 0 calc(-1 * var(--gutter));
+  overflow: hidden;
+  border: solid var(--ink);
+  border-width: 4px 0;
+  /* Cream, so black hats and dark glasses show up against it. */
+  background: var(--cream);
+  touch-action: none;
+}
+
+@supports (width: 1cqw) { #stage { --frame: min(94cqw, 52cqh); } }
+
+#stageFrame { position: absolute; top: calc(var(--frame) * -0.18); left: 50%; width: var(--frame); height: var(--frame); transform: translateX(-50%); }
+#stageFrame img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.row-layer { position: absolute; inset: 0; pointer-events: none; }
+
+.slot {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% var(--row-y);
+  will-change: transform;
+}
+
+.slot .none {
+  position: absolute;
+  left: 50%;
+  top: var(--row-y);
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 3px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- The minigames ---------- */
+
+#touchArea { display: flex; align-items: center; justify-content: center; padding: 20px; }
+#touchArea.flash { background: rgba(250, 194, 51, 0.5); }
+#fightHint { margin: 0; }
+#play:has(#kick[hidden]) #touchArea { margin: 0; }
+
+.action.picked { outline: 5px solid var(--cream); outline-offset: 2px; }
+
+/* ---------- Spectating ---------- */
+
+/* Rows of three, the last row centered. Fixed widths, or Safari sizes the cards from their images and they run off the screen. */
+.emotes { align-self: stretch; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; flex: none; touch-action: manipulation; }
+.emote { position: relative; flex: none; width: calc((100% - 24px) / 3); aspect-ratio: 1; padding: 0; border: 4px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); background: var(--cream); }
+.emote:active { transform: translateY(4px) scale(0.96); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); background: var(--sun); }
+.emote img { position: absolute; top: 10%; left: 10%; width: 80%; height: 80%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#weed { padding: 44px 16px; font-size: 28px; }
+#peasants { padding: 64px 16px; font-size: 34px; touch-action: manipulation; }
+#peasants.pop { animation: peasantPop 0.15s ease-out; }
+@keyframes peasantPop { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+
+/* The tumbleweed's WANTED poster: the same picture as the card on the big screen (Tools/UnityScripts/BakeTumbleweedPoster.cs). */
+.poster {
+  display: block;
+  width: min(72vw, 46vh);
+  width: min(72cqw, 46cqh);
+  margin: 12px auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.28));
+  transition: transform 0.08s, filter 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.poster[hidden] { display: none; }
+.poster img { display: block; width: 100%; pointer-events: none; }
+.poster:active:not(:disabled) { transform: rotate(-3deg) scale(0.95); }
+.poster:disabled { filter: grayscale(0.7) brightness(0.55); }
+
+/* The derby's three item cards: rodeo posters in a fanned row (Tools/UnityScripts/BakeRaceItemPosters.cs), dealt in from below when one's thrown. */
+#tossPanel { width: 100%; box-sizing: border-box; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: flex-end; gap: 8px; }
+.poster.tossPoster { position: relative; width: calc((100% - 16px) / 3); max-width: 30cqh; margin: 4px 0; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s, opacity 0.2s; }
+/* Charging (after a throw): only the shade says so, not the usual greyed-out button. */
+.poster.tossPoster:disabled { filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.28)); }
+.tossPoster .shade { position: absolute; inset: 0; background: rgba(28, 16, 8, 0.66); pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.tossPoster .edge { position: absolute; left: 6%; right: 6%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--sun); box-shadow: 0 0 8px var(--sun); pointer-events: none; }
+.tossPoster .shade[hidden], .tossPoster .edge[hidden] { display: none; }
+.poster.tossPoster.charged { transform: scale(1.1); }
+.poster.tossPoster:nth-of-type(1) { transform: rotate(-4deg); }
+.poster.tossPoster:nth-of-type(2) { transform: translateY(-6px); }
+.poster.tossPoster:nth-of-type(3) { transform: rotate(4deg); }
+.poster.tossPoster:active:not(:disabled) { transform: scale(0.92); }
+.poster.tossPoster.dealt { transform: translateY(60%); opacity: 0; transition: none; }
+
+/* ---------- A seat with a whole tablet to itself: bigger everything, in a centered column ---------- */
+
+@container seat (min-width: 600px) and (min-height: 600px) {
+  .screen { --gutter: max(32px, calc((100cqw - 720px) / 2)); gap: 20px; padding-top: max(32px, env(safe-area-inset-top)); padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+  .logo { width: min(50cqw, 400px); }
+  .big { font-size: 36px; }
+  .note { padding: 10px 24px; font-size: 21px; border-radius: 26px; }
+  .section { font-size: 23px; }
+  .timer { font-size: 60px; }
+  h1 { padding: 14px 36px; font-size: 36px; }
+  .card { gap: 16px; padding: 26px; border-radius: 28px; }
+  input { max-width: 560px; padding: 16px 18px; font-size: 28px; }
+  .action { max-width: 560px; padding: 20px; font-size: 30px; }
+  .link { font-size: 20px; }
+  .row .action { padding: 16px 4px; font-size: 18px; }
+  .stepper .action { width: 96px; font-size: 36px; }
+  .stepper output { min-width: 160px; font-size: 34px; }
+  .check, .checks button { padding: 14px 8px 14px 50px; font-size: 19px; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .tile { font-size: 15px; }
+  .teams { gap: 18px; }
+  .team { padding: 16px 14px 18px; border-radius: 24px; }
+  .team h2 { font-size: 24px; padding: 10px 6px; }
+  .team li { margin-top: 8px; padding: 9px 12px; font-size: 20px; }
+  .options { gap: 12px; }
+  .options .votes { right: 12px; min-width: 40px; margin-top: -19px; font-size: 19px; line-height: 32px; border-radius: 20px; }
+  .emote { width: calc((100% - 48px) / 5); }
+  .poster { width: min(52cqw, 52cqh); }
+
+  #play { --gutter: 28px; }
+  #touchArea { margin-bottom: 210px; }
+  #kick { left: max(32px, env(safe-area-inset-left)); bottom: max(40px, env(safe-area-inset-bottom)); width: 160px; height: 160px; font-size: 34px; }
+  #kick::before { left: 30px; right: 30px; }
+  #menuButton { top: max(16px, env(safe-area-inset-top)); right: 16px; width: 60px; height: 60px; font-size: 28px; }
+}
+
+/* On its side, KICK goes beside the box, as on a phone. */
+@container seat (min-width: 600px) and (min-height: 600px) and (orientation: landscape) {
+  #touchArea { margin: 0 0 0 200px; }
+  .screen:not(.pad) .logo { width: min(34cqw, 340px); }
+}
