@@ -349,6 +349,10 @@ static class Tests
         Check(worst < 0.25, "and it's smooth on the third PC: worst step " + worst.ToString("0.000"));
         Check(x - last < 2.0, "and close behind: " + (x - last).ToString("0.00") + " units at 5 a second");
         Same(5f, c2.World.Find(id).Extras[0], "extras travel");
+        string log = ""; enemy.Asked += (w, v, from) => log += w + v + "@" + (from == c1.LocalPeer);
+        foreach (var s in r.All) s.World.Find(id).Heard += (w, v) => log += w;
+        c1.World.Find(enemy.Id).Ask("hit", 5); mine.Shout("jump"); c1.World.Find(enemy.Id).Shout("no"); c2.World.Find(id).Shout("no"); r.Run(0.2);
+        Same("jumphit5@Truejumpjump", log, "asks reach the host, shouts reach everyone, others' things can't be shouted");
         c1.World.Find(enemy.Id).Move(new CoopPose(99, 0, 0)); r.Run(0.2);
         Check(enemy.Pose.X < 1, "a client can't move the host's things");
         r.Host.World.Teleport(r.Host.World.Find(id), new CoopPose(50, 0, 0)); r.Run(0.2);

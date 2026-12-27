@@ -45,7 +45,8 @@ namespace EasyCoop
         }
 
         /// <summary>A player left. Their share of a shared pool goes with them, but leaving never kills the rest.</summary>
-        public void Remove(int seat)
+        /// <param name="left">False when they only change scene: nobody has lost anything by that.</param>
+        public void Remove(int seat, bool left = true)
         {
             if (!members.TryGetValue(seat, out var m)) return;
             members.Remove(seat);
@@ -55,7 +56,7 @@ namespace EasyCoop
                 poolMax -= m.Max;
                 pool = share * poolMax;
             }
-            if (members.Count > 0) CheckWipe();
+            if (left && members.Count > 0) CheckWipe();
         }
 
         public PartyLife LifeOf(int seat) => members.TryGetValue(seat, out var m) ? m.Life : PartyLife.Out;

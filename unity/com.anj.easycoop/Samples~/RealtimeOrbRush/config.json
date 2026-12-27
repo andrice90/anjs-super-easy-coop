@@ -1,0 +1,7 @@
+{
+  "gameId": "orb-rush", "title": "Orb Rush", "maxPlayers": 4,
+  "modes": { "steam": false, "lan": true, "phones": true, "controllers": true },
+  "sync": "realtime", "view": "shared", "death": "revive",
+  "phone": { "layout": "stick", "buttons": [{ "id": "A", "label": "DASH" }] },
+  "scaling": { "orbs": 0.5, "chasers": 0.5 }
+}

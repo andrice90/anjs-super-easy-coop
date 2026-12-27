@@ -37,7 +37,9 @@ button.quiet { background: none; color: var(--dim); }
 button.small { min-height: 44px; min-width: 48px; padding: 0 10px; }
 button.on { outline: 4px solid var(--big); outline-offset: -4px; }
 
-header, .row { display: flex; gap: 8px; align-items: center; }
+header, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+header { flex-wrap: nowrap; }
+#play header { flex-wrap: wrap; justify-content: space-between; }
 .row > * { flex: 1; }
 .nameplate { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 0; background: var(--me); color: #fff; padding: 8px 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #0009; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
@@ -52,8 +54,9 @@ header, .row { display: flex; gap: 8px; align-items: center; }
 /* Playing: nothing here scrolls, and a finger that slides stays with what it touched. */
 #play { overflow: hidden; gap: 8px; touch-action: none; }
 #play > * { max-width: none; }
-#playName { flex: 0 1 auto; font-size: 14px; }
-#stats { flex: 1; min-width: 0; display: flex; gap: 12px; justify-content: center; overflow: hidden; white-space: nowrap; font-size: 15px; }
+#playName { flex: 1 1 60px; font-size: 14px; line-height: 28px; }
+#stats { order: 9; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: center; font-size: 15px; }
+#stats:empty { display: none; }
 #stats b { color: var(--big); }
 #viewText { text-align: center; display: flex; flex-direction: column; gap: 2px; min-height: 1.25em; }
 #viewText strong { font-size: 20px; }

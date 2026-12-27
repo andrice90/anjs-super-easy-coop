@@ -54,6 +54,8 @@ namespace EasyCoop
         /// <summary>The engine object standing for it on this PC.</summary>
         public object Tag;
 
+        /// <summary>Every value set so far.</summary>
+        public IEnumerable<KeyValuePair<string, Json>> All => Values;
         internal readonly SortedDictionary<string, Json> Values = new SortedDictionary<string, Json>(StringComparer.Ordinal);
         /// <summary>A value changed (host and clients alike).</summary>
         public event Action<string, Json> Changed;
@@ -61,6 +63,23 @@ namespace EasyCoop
         public double Num(string key, double fallback = 0) => Values.TryGetValue(key, out var v) ? v.Num(fallback) : fallback;
         public string Str(string key, string fallback = "") => Values.TryGetValue(key, out var v) ? v.Str(fallback) : fallback;
         public bool Flag(string key) => Values.TryGetValue(key, out var v) && v.Bool();
+
+        internal CoopSession Session;
+        /// <summary>
+        /// Ask the host to do something with this ("hit", 5) or ("open", 0), from any PC. On the host it arrives in Asked, with
+        /// the PC it came from. Asking on the host arrives at once.
+        /// </summary>
+        public void Ask(string what, double value = 0) => Session.SendAsk(this, what, value);
+        /// <summary>
+        /// Tell every PC's copy of this that something happened ("jump", "boom"), for sounds and effects. Only whoever moves it
+        /// or the host may. It arrives in Heard, here included.
+        /// </summary>
+        public void Shout(string what, double value = 0) => Session.SendShout(this, what, value);
+        public event Action<string, double, int> Asked;
+        public event Action<string, double> Heard;
+        internal void RaiseAsked(string what, double value, int peer) => Asked?.Invoke(what, value, peer);
+        internal void RaiseHeard(string what, double value) => Heard?.Invoke(what, value);
+
         internal void RaiseChanged(string key, Json v) => Changed?.Invoke(key, v);
 
         public void Move(in CoopPose pose, params float[] extras)
@@ -129,7 +148,8 @@ namespace EasyCoop
     {
         readonly SortedDictionary<int, CoopThing> things = new SortedDictionary<int, CoopThing>();
         int nextId = 1;
-        internal CoopSession Session;
+        internal CoopSession Session { get => session; set { session = value; Game.Session = value; } }
+        CoopSession session;
 
         public IEnumerable<CoopThing> Things => things.Values;
         public int Count => things.Count;
@@ -154,7 +174,7 @@ namespace EasyCoop
         public CoopThing Spawn(string kind, CoopPose at, int seat = 0)
         {
             NeedHost("Spawn");
-            var t = new CoopThing { Id = nextId++, Kind = kind, Seat = seat, Pose = at };
+            var t = new CoopThing { Id = nextId++, Kind = kind, Seat = seat, Pose = at, Session = Session };
             Claim(t);
             things[t.Id] = t;
             Session.SendSpawn(t, -1);
@@ -221,7 +241,7 @@ namespace EasyCoop
         internal CoopThing OnSpawn(int id, string kind, int seat, in CoopPose at)
         {
             if (things.TryGetValue(id, out var old)) Drop(old);
-            var t = new CoopThing { Id = id, Kind = kind, Seat = seat, Pose = at };
+            var t = new CoopThing { Id = id, Kind = kind, Seat = seat, Pose = at, Session = Session };
             Claim(t);
             things[id] = t;
             return t;

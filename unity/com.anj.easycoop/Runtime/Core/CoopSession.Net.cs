@@ -15,7 +15,7 @@ namespace EasyCoop
         enum Msg : byte
         {
             Hello = 1, Welcome, Reject, SeatRequest, SeatEdit, Roster, Phase, Input, Move, Stamped, Hash, Resync,
-            Spawn, Despawn, Value, Teleport, Poses, Game, Emote, Vote, Ping, Pong, Arrived,
+            Spawn, Despawn, Value, Teleport, Poses, Game, Emote, Vote, Ping, Pong, Arrived, Ask, Shout,
         }
 
         sealed class PeerState
@@ -189,6 +189,19 @@ namespace EasyCoop
             if (transport == null) return;
             WritePose(Begin(Msg.Spawn).I32(t.Id).Str(t.Kind).I32(t.Seat), t.Pose);
             if (only >= 0) Send(only, writer, true); else SendAll(writer);
+        }
+
+        internal void SendAsk(CoopThing t, string what, double value)
+        {
+            if (IsHost) t.RaiseAsked(what, value, 0);
+            else Send(0, Begin(Msg.Ask).I32(t.Id).Str(what).F64(value), true);
+        }
+
+        internal void SendShout(CoopThing t, string what, double value)
+        {
+            if (!IsHost) { if (t.Mine) Send(0, Begin(Msg.Shout).I32(t.Id).Str(what).F64(value), true); else return; }
+            else SendAll(Begin(Msg.Shout).I32(t.Id).Str(what).F64(value));
+            t.RaiseHeard(what, value);
         }
 
         internal void SendDespawn(int id) => SendAll(Begin(Msg.Despawn).I32(id));
@@ -393,6 +406,22 @@ namespace EasyCoop
                     if (s != null) CastVote(s, v);
                     break;
                 }
+                case Msg.Ask:
+                {
+                    var t = World.Find(r.I32());
+                    t?.RaiseAsked(r.Str(), r.F64(), peer);
+                    break;
+                }
+                case Msg.Shout:
+                {
+                    var t = World.Find(r.I32());
+                    string what = r.Str();
+                    double value = r.F64();
+                    if (t == null || t.Id == 0 || OwnerPeer(t) != peer) break;
+                    foreach (var o in peers) if (o.Value.Greeted && o.Key != peer) Send(o.Key, Begin(Msg.Shout).I32(t.Id).Str(what).F64(value), true);
+                    t.RaiseHeard(what, value);
+                    break;
+                }
                 case Msg.Arrived: if (p.Arrived.Count < 4096) p.Arrived.Add(r.Str()); break;
                 case Msg.Ping: Send(peer, Begin(Msg.Pong).F64(r.F64()).F64(HostTime), false); break;
                 default: throw new IOException("unknown message " + m);
@@ -515,6 +544,12 @@ namespace EasyCoop
                     var s = Seats.Find(r.I32());
                     int e = r.U8();
                     if (s != null) Emoted?.Invoke(s, e);
+                    break;
+                }
+                case Msg.Shout:
+                {
+                    var t = World.Find(r.I32());
+                    t?.RaiseHeard(r.Str(), r.F64());
                     break;
                 }
                 case Msg.Vote: OnVote(r); break;

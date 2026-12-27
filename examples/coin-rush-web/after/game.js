@@ -112,7 +112,7 @@ function draw(w) {
   ctx.fillStyle = "#1b2030"; ctx.fillRect(0, 0, W, H);
   if (!w) return;
   ctx.fillStyle = "#fac233"; for (const c of w.coins) disc(c.x, c.y, 9);
-  ctx.fillStyle = "#61c245"; for (const s of w.slimes) disc(s.x, s.y, 16);
+  ctx.fillStyle = "#8a93ab"; for (const s of w.slimes) disc(s.x, s.y, 16);
   ctx.textAlign = "center";
   for (const seat of coop.playing) {
     const p = w.players[seat.id];

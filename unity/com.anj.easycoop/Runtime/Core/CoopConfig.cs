@@ -41,6 +41,10 @@ namespace EasyCoop
         public bool RepeatCharacters = true;
         public readonly List<string> Emotes = new List<string>();
 
+        /// <summary>The prefab every player gets, at a CoopSpawnPoint. Empty: the game puts players in by itself.</summary>
+        public string PlayerPrefab = "";
+        /// <summary>The kit's own menu: "auto" (up at the start), "button" (when the game calls CoopMenu.Show) or "off".</summary>
+        public string Menu = "auto";
         /// <summary>The scene a started game loads on every PC. Empty: the game handles it.</summary>
         public string GameScene = "";
         /// <summary>The scene to go back to for the lobby. Empty: stay where you are.</summary>
@@ -100,6 +104,8 @@ namespace EasyCoop
             foreach (var v in j.Get("characters").Items) c.Characters.Add(v.Str());
             c.RepeatCharacters = j.Get("repeatCharacters").Bool(c.RepeatCharacters);
             foreach (var v in j.Get("emotes").Items) c.Emotes.Add(v.Str());
+            c.PlayerPrefab = j.Get("playerPrefab").Str();
+            c.Menu = OneOf(j, "menu", c.Menu, "auto", "button", "off");
             c.GameScene = j.Get("scenes").Get("game").Str();
             c.LobbyScene = j.Get("scenes").Get("lobby").Str();
             foreach (var p in j.Get("scaling").Pairs) c.scaling[p.Key] = p.Value.Num();

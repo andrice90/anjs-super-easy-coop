@@ -62,7 +62,7 @@ function draw() {
   ctx.font = "bold 22px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
   if (!running) { ctx.fillText(message, W / 2, H / 2); ctx.fillText("BEST " + best, W / 2, H / 2 + 34); return; }
   ctx.fillStyle = "#fac233"; for (const c of coins) disc(c.x, c.y, 9);
-  ctx.fillStyle = "#61c245"; for (const s of slimes) disc(s.x, s.y, 16);
+  ctx.fillStyle = "#8a93ab"; for (const s of slimes) disc(s.x, s.y, 16);
   if (player.safe <= 0 || performance.now() % 200 < 120) { ctx.fillStyle = "#3b80ff"; disc(player.x, player.y, 16); }
   ctx.fillStyle = "#fff"; ctx.textAlign = "left";
   ctx.fillText(`HEALTH ${player.health}   COINS ${score}   WAVE ${wave}/${WAVES}`, 16, 30);

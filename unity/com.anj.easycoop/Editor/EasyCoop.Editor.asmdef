@@ -1,0 +1,6 @@
+{
+  "name": "EasyCoop.Editor",
+  "rootNamespace": "EasyCoop.EditorTools",
+  "references": ["EasyCoop.Core", "EasyCoop.Unity"],
+  "includePlatforms": ["Editor"]
+}

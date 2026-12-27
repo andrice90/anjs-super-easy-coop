@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Does the Unity code compile, on a machine without Unity? Built against Unity 2021's reference assemblies from NuGet, with
+    InputSystemStubs.cs standing in for the Input System package (it isn't on NuGet). It checks names and types and runs nothing:
+    the real check is the Unity editor.
+      dotnet build dotnet/UnityCheck            everything but Steam
+      dotnet build dotnet/UnityCheck -p:Steam=1 with it, against plugins/Facepunch.Steamworks
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_STANDALONE;UNITY_2021_3_OR_NEWER</DefineConstants>
+    <DefineConstants Condition="'$(Steam)' == '1'">$(DefineConstants);EASYCOOP_STEAM</DefineConstants>
+    <NoWarn>$(NoWarn);MSB3277;NU1701</NoWarn>
+    <Package>../../unity/com.anj.easycoop</Package>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" />
+    <Reference Include="UnityEditor"><HintPath>$(PkgUnity3D_SDK)/lib/UnityEditor.dll</HintPath></Reference>
+    <ProjectReference Include="../EasyCoop.Core/EasyCoop.Core.csproj" />
+    <Compile Include="InputSystemStubs.cs" />
+    <Compile Include="$(Package)/Runtime/Unity/**/*.cs;$(Package)/Editor/**/*.cs;$(Package)/Samples~/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Steam)' == '1'">
+    <Compile Include="$(Package)/Runtime/Steam/**/*.cs" />
+    <Reference Include="Facepunch.Steamworks.Win64"><HintPath>../../plugins/Facepunch.Steamworks/Facepunch.Steamworks.Win64.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

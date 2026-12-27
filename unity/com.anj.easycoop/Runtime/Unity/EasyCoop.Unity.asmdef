@@ -1,0 +1,6 @@
+{
+  "name": "EasyCoop.Unity",
+  "rootNamespace": "EasyCoop",
+  "references": ["EasyCoop.Core", "Unity.InputSystem"],
+  "autoReferenced": true
+}
