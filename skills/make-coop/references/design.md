@@ -51,4 +51,4 @@ Go through this list for the game you have. Most points are an hour's work and m
 ## People come and go
 
 - Joining takes one press, at any time, and gives a fair start: spawn next to a friend, with the usual kit, safe for a second or two.
-- Leaving never ends the game for the rest. The kit keeps the seat 25 seconds, then a bot plays. Give the bot something simple and useful to do (on the host: `Coop.Session.BotInput = seat => new CoopInput { MoveX = ..., MoveY = ... }`; for a tap put `CoopInput.Mask(CoopButton.A)` in `Pressed` for one frame only), like following the nearest friend and hitting what's close.
+- Leaving never ends the game for the rest. The kit keeps the seat 25 seconds, then a bot plays. Give the bot something simple and useful to do (on the host: `Coop.Session.BotInput = seat => new CoopInput { MoveX = ..., MoveY = ... }`; for a tap `input.Set(CoopButton.A, held: true, pressed: true)`, and `pressed` only for one frame), like following the nearest friend and hitting what's close.
