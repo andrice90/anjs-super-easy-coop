@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9.0</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../EasyCoop.Core/EasyCoop.Core.csproj" />
+    <Compile Include="../../unity/com.anj.easycoop/Samples~/TurnBasedDice/DiceRules.cs" Link="DiceRules.cs" />
+  </ItemGroup>
+</Project>
